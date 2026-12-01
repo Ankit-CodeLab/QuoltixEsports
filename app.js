@@ -251,11 +251,21 @@ postForm.addEventListener('change', e => {
 });
 postForm.addEventListener('submit', async e => {
   e.preventDefault();
-  const f = Object.fromEntries(new FormData(postForm));
+  const fd = new FormData(postForm);
+  const f = Object.fromEntries(fd);
+  f.roles = fd.getAll('role').join(', '); f.language = fd.getAll('lang').join(', ');
+  delete f.role; delete f.lang;
   postForm.querySelectorAll('input.bad').forEach(i => i.classList.remove('bad'));
   if (f.name.trim().length < 2) { showErr('#postErr', 'Enter your IGN / team name.'); postForm.name.classList.add('bad'); return; }
   if (!/^[A-Za-z0-9._]{1,30}$/.test(f.instagram.trim().replace(/^@/, ''))) { showErr('#postErr', 'Enter a valid Instagram ID.'); postForm.instagram.classList.add('bad'); return; }
   await submit(postForm, '#postErr', { action: 'post', ...f }, () => { postForm.hidden = true; $('#postDone').hidden = false; }, 'Sending your post…');
+});
+
+// language: max 3 picks
+postForm.addEventListener('change', e => {
+  if (e.target.name !== 'lang') return;
+  const on = postForm.querySelectorAll('input[name=lang]:checked');
+  if (on.length > 3) { e.target.checked = false; showErr('#postErr', 'Pick up to 3 languages.'); } else showErr('#postErr', '');
 });
 
 /* ---------- shared ---------- */
