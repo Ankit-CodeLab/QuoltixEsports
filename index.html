@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Quoltix eSports – BGMI Tournaments</title>
+<meta name="description" content="Quoltix eSports – BGMI tournaments with prize pools. Register your squad, find teammates and read the rules.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="#home">
+      <img src="assets/q.png" alt="">
+      <span>QUOLTIX<b class="gtext">ESPORTS</b></span>
+    </a>
+    <nav>
+      <a href="#tournaments">Tournaments</a>
+      <a href="#find">Find Team</a>
+      <a href="#rules">Rules</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section id="home" class="hero">
+    <img class="hero-q" src="assets/q.png" alt="">
+    <div class="wrap">
+      <div class="pill grad"><span>BGMI TOURNAMENTS</span></div>
+      <h1>COMPETE.<br><span class="gtext">WIN. REPEAT.</span></h1>
+      <p class="lead">Free &amp; paid BGMI tournaments with real prize pools. Fair play, honest results and on-time payouts.</p>
+      <div class="hero-cta">
+        <a class="btn grad" href="#tournaments">See Tournaments</a>
+        <a class="btn ghost" href="#find">Find a Team</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOURNAMENTS -->
+  <section id="tournaments" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>UPCOMING <span class="gtext">TOURNAMENTS</span></h2>
+        <p>Register your squad before slots fill up.</p>
+      </div>
+      <div id="tList" class="t-list"><div class="sk sk-t"><i></i><i></i><i></i><i></i></div><div class="sk sk-t"><i></i><i></i><i></i><i></i></div></div>
+    </div>
+  </section>
+
+  <!-- FIND TEAM -->
+  <section id="find" class="sec alt">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>FIND <span class="gtext">TEAM / PLAYERS</span></h2>
+        <p>Looking for a squad or need a player? Post here and connect on Instagram.</p>
+      </div>
+      <div class="find-bar">
+        <div class="tabs" role="tablist">
+          <button class="tab on" data-f="all">All</button>
+          <button class="tab" data-f="player">Players</button>
+          <button class="tab" data-f="team">Teams</button>
+        </div>
+        <button class="btn grad sm" id="openPost">+ Post</button>
+      </div>
+      <div id="pList" class="p-list"><div class="sk sk-p"><i></i><i></i><i></i></div><div class="sk sk-p"><i></i><i></i><i></i></div><div class="sk sk-p"><i></i><i></i><i></i></div></div>
+    </div>
+  </section>
+
+  <!-- RULES -->
+  <section id="rules" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>BGMI <span class="gtext">RULES</span></h2>
+        <p>Every team must follow these rules. Breaking them can lead to disqualification.</p>
+      </div>
+      <div class="rules">
+        <div class="rule"><div class="rp grad"><i>1</i>ELIGIBILITY</div><ul>
+          <li><b>Level 35+</b> &amp; <b>Merit 90+</b> compulsory</li>
+          <li>Registered <b>UID &amp; IGN</b> must match</li>
+          <li>Only registered players (changes need admin approval)</li></ul></div>
+        <div class="rule"><div class="rp grad"><i>2</i>ROOM</div><ul>
+          <li>Room ID &amp; password shared only via official Quoltix eSports channels – don't share</li>
+          <li>Join <b>5 min early</b> – no complaints if your slot is taken after start time</li></ul></div>
+        <div class="rule"><div class="rp grad"><i>3</i>POV</div><ul>
+          <li><b>3-min starting &amp; ending POV</b> (Play Store / App Store) compulsory</li>
+          <li>Keep clips until results are final</li>
+          <li class="bad">No POV = No prize + Disqualification</li></ul></div>
+        <div class="rule"><div class="rp grad"><i>4</i>VERIFICATION</div><ul>
+          <li>Admin may ask any player for full POV or device check</li>
+          <li>Device check within <b>10–15 min</b> after match, or disqualified</li></ul></div>
+        <div class="rule"><div class="rp grad"><i>5</i>FAIR PLAY</div><ul>
+          <li class="bad">Hacking / teaming / exploits = Disqualification</li>
+          <li>Hacker complaints need <b>POV + death replay</b></li>
+          <li>Fake accusations without proof may lead to action</li></ul></div>
+        <div class="rule"><div class="rp grad"><i>6</i>RESULTS &amp; PRIZES</div><ul>
+          <li>Captain sends result screenshot within <b>15 min</b></li>
+          <li>Prizes paid within <b>24–48 hrs</b> after verification</li></ul></div>
+        <div class="rule"><div class="rp grad"><i>7</i>REFUNDS</div><ul>
+          <li>No refund if not joined, or after entering the room</li>
+          <li><b>Full refund</b> if we cancel the match</li></ul></div>
+      </div>
+      <p class="final">Admin's decision is <span class="gtext">final</span>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="logo" href="#home"><img src="assets/q.png" alt=""><span>QUOLTIX<b class="gtext">ESPORTS</b></span></a>
+    <div class="links" id="socials"></div>
+    <p class="small">Quoltix eSports is an independent tournament organiser and is not affiliated with Krafton or BGMI. · <a href="#admin" style="color:inherit">Admin</a></p>
+  </div>
+</footer>
+
+
+<!-- ADMIN -->
+<section id="adminView" class="admin" hidden>
+  <div class="ad-top">
+    <div class="wrap ad-top-in">
+      <a class="logo" href="#home"><img src="assets/q.png" alt=""><span>QUOLTIX<b class="gtext">ADMIN</b></span></a>
+      <div class="ad-actions">
+        <a class="ad-link" href="#home">View site</a>
+        <button class="ad-link" id="adLogout" hidden>Log out</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <form class="ad-login" id="adLogin">
+      <h2>ADMIN <span class="gtext">LOGIN</span></h2>
+      <label for="adPass">Password<input type="password" id="adPass" autocomplete="current-password" required></label>
+      <p class="note" id="adHint"></p>
+      <p class="err" id="adLoginErr" role="alert"></p>
+      <button class="btn grad full" type="submit">Log in</button>
+    </form>
+    <div id="adPanel" hidden>
+      <div class="ad-tabs" role="tablist">
+        <button class="ad-tab on" data-tab="tournaments">Tournaments</button>
+        <button class="ad-tab" data-tab="regs">Registrations <i id="cntPending"></i></button>
+        <button class="ad-tab" data-tab="posts">Find Team <i id="cntPosts"></i></button>
+      </div>
+      <p class="ad-msg" id="adMsg" role="status"></p>
+      <div id="adBody"></div>
+    </div>
+  </div>
+</section>
+
+<!-- TOURNAMENT EDITOR -->
+<dialog id="tDlg">
+  <form id="tForm" novalidate>
+    <div class="dlg-head">
+      <div><div class="k">ADMIN</div><h3 id="tDlgTitle">New tournament</h3></div>
+      <button type="button" class="x" data-close aria-label="Close">×</button>
+    </div>
+    <input type="hidden" name="id">
+    <label for="tf-name">Tournament name<input id="tf-name" name="name" maxlength="40" placeholder="Livik Showdown" required></label>
+    <div class="grid3">
+      <label for="tf-map">Map<select id="tf-map" name="map"><option>Erangel</option><option>Livik</option><option>Miramar</option><option>Sanhok</option><option>Vikendi</option><option>Rondo</option><option>Karakin</option><option>Nusa</option></select></label>
+      <label for="tf-mode">Mode<select id="tf-mode" name="mode"><option>Squad</option><option>Duo</option><option>Solo</option></select></label>
+      <label for="tf-persp">View<select id="tf-persp" name="perspective"><option>TPP</option><option>FPP</option></select></label>
+    </div>
+    <div class="grid2">
+      <label for="tf-date">Match date<input type="date" id="tf-date" name="date" required></label>
+      <label for="tf-time">Match time<input type="time" id="tf-time" name="time" required></label>
+      <label for="tf-cdate">Registration closes (date)<input type="date" id="tf-cdate" name="cDate" required></label>
+      <label for="tf-ctime">Registration closes (time)<input type="time" id="tf-ctime" name="cTime" required></label>
+    </div>
+    <div class="grid3">
+      <label for="tf-slots">Slots (teams)<input type="number" id="tf-slots" name="slots" min="2" max="100" required></label>
+      <label for="tf-matches">Matches<input type="number" id="tf-matches" name="matchCount" min="1" max="20"></label>
+      <label for="tf-fee">Entry fee (₹)<input type="number" id="tf-fee" name="entryFee" min="0" placeholder="0 = Free"></label>
+    </div>
+    <div class="grid3">
+      <label for="tf-p1">Winner (₹)<input type="number" id="tf-p1" name="prize1" min="0"></label>
+      <label for="tf-p2">2nd place (₹)<input type="number" id="tf-p2" name="prize2" min="0"></label>
+      <label for="tf-p3">3rd place (₹)<input type="number" id="tf-p3" name="prize3" min="0"></label>
+    </div>
+    <p class="note">Prize pool: <b id="tfPool">0 INR</b> (adds up automatically)</p>
+    <label for="tf-note">Note for players <em>(optional)</em><input id="tf-note" name="note" maxlength="120" placeholder="Room ID shared at 4:45 PM in the official group"></label>
+    <label for="tf-status">Status<select id="tf-status" name="status">
+      <option value="open">Open – shown, registration on</option>
+      <option value="closed">Closed – shown, registration off</option>
+      <option value="completed">Completed – removed from site</option>
+      <option value="hidden">Hidden – removed from site</option></select></label>
+    <p class="err" id="tErr" role="alert"></p>
+    <button class="btn grad full" type="submit">Save tournament</button>
+  </form>
+</dialog>
+
+<!-- REGISTER DIALOG -->
+<dialog id="regDlg">
+  <form id="regForm" novalidate>
+    <div class="dlg-head">
+      <div><div class="k">REGISTER SQUAD</div><h3 id="regTitle">Tournament</h3></div>
+      <button type="button" class="x" data-close aria-label="Close">×</button>
+    </div>
+    <input type="hidden" name="tournamentId">
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="grid2">
+      <label>Team name<input name="teamName" maxlength="30" required></label>
+      <label>Captain name<input name="captainName" maxlength="40" required></label>
+      <label>Captain WhatsApp<input name="captainWhatsApp" inputmode="numeric" maxlength="13" placeholder="10-digit number" required>
+        <small>Private – only used to add you to the match group</small></label>
+      <label><span>Captain Instagram <em>(optional)</em></span><input name="captainInstagram" maxlength="31" placeholder="@yourid"></label>
+    </div>
+    <div class="players">
+      <div class="ph"><span>Player</span><span>IGN</span><span>UID</span></div>
+      <div class="pr"><span>1 <small>Captain</small></span><input name="p1Ign" maxlength="20" required><input name="p1Uid" inputmode="numeric" maxlength="15" required></div>
+      <div class="pr"><span>2</span><input name="p2Ign" maxlength="20" required><input name="p2Uid" inputmode="numeric" maxlength="15" required></div>
+      <div class="pr"><span>3</span><input name="p3Ign" maxlength="20" required><input name="p3Uid" inputmode="numeric" maxlength="15" required></div>
+      <div class="pr"><span>4</span><input name="p4Ign" maxlength="20" required><input name="p4Uid" inputmode="numeric" maxlength="15" required></div>
+      <div class="pr"><span>Sub <small>Optional</small></span><input name="subIgn" maxlength="20"><input name="subUid" inputmode="numeric" maxlength="15"></div>
+    </div>
+    <div class="pay" id="payBox" hidden>
+      <div class="pay-head"><span>ENTRY FEE</span><b id="payAmt"></b></div>
+      <div class="pay-body">
+        <div class="qr" id="qr"></div>
+        <div class="steps">
+          <ol>
+            <li>Scan the QR with any UPI app (GPay, PhonePe, Paytm) – amount is filled in</li>
+            <li>Pay and copy the <b>UTR / Transaction ID</b> (12 digits)</li>
+            <li>Paste it below and register</li>
+          </ol>
+          <div class="upi"><span>UPI ID: <span id="upiId"></span></span><button type="button" class="copy" id="copyUpi">Copy</button></div>
+        </div>
+      </div>
+      <label>UPI Transaction ID (UTR)<input name="utr" id="utr" inputmode="numeric" maxlength="12" placeholder="12-digit number">
+        <small>Find it in your UPI app under payment details. Your slot is confirmed after we verify it.</small></label>
+    </div>
+    <label class="check"><input type="checkbox" name="agree"> I have read and agree to the <a href="#rules" data-close>rules</a></label>
+    <p class="err" id="regErr" role="alert"></p>
+    <div class="cf-ts" data-ts="reg"></div>
+    <button class="btn grad full" type="submit">Register</button>
+  </form>
+  <div class="done" id="regDone" hidden>
+    <div class="big gtext">REGISTERED!</div>
+    <p id="regDoneMsg"></p>
+    <button class="btn grad" type="button" data-close>Done</button>
+  </div>
+</dialog>
+
+<!-- POST DIALOG -->
+<dialog id="postDlg">
+  <form id="postForm" novalidate>
+    <div class="dlg-head">
+      <div><div class="k">FIND TEAM / PLAYERS</div><h3>Create a post</h3></div>
+      <button type="button" class="x" data-close aria-label="Close">×</button>
+    </div>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="seg">
+      <label><input type="radio" name="type" value="player" checked><span>I'm a player looking for a team</span></label>
+      <label><input type="radio" name="type" value="team"><span>Our team needs a player</span></label>
+    </div>
+    <div class="grid2">
+      <label><span id="nameLbl">Your IGN</span><input name="name" maxlength="30" required></label>
+      <label>Instagram ID<input name="instagram" maxlength="31" placeholder="@yourid" required><small>Players will DM you here</small></label>
+      <label>Role(s)<input name="roles" maxlength="60" placeholder="IGL, Assaulter, Support, Sniper"></label>
+      <label>Tier / Level<input name="level" maxlength="30" placeholder="e.g. Ace, Conqueror, Lv 60"></label>
+      <label>Play timing<input name="timing" maxlength="30" placeholder="e.g. 8–11 PM"></label>
+      <label>Language<input name="language" maxlength="30" placeholder="Hindi, English"></label>
+      <label>Device<input name="device" maxlength="30" placeholder="e.g. iPhone 13, 90 FPS"></label>
+    </div>
+    <label>Message<textarea name="message" maxlength="200" rows="3" placeholder="Short intro – experience, KD, what you're looking for"></textarea></label>
+    <p class="note">Posts appear on the site after admin approval and stay for 30 days. Don't share your phone number.</p>
+    <p class="err" id="postErr" role="alert"></p>
+    <div class="cf-ts" data-ts="post"></div>
+    <button class="btn grad full" type="submit">Submit post</button>
+  </form>
+  <div class="done" id="postDone" hidden>
+    <div class="big gtext">SUBMITTED!</div>
+    <p>Your post will show here after the admin approves it.</p>
+    <button class="btn grad" type="button" data-close>Done</button>
+  </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="app.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
