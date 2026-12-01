@@ -339,3 +339,15 @@ html.qx-anim .rv.in{opacity:1;transform:none}
 .sk-t{min-height:240px}
 @media (prefers-reduced-motion:reduce){.spin{animation:qx-spin 1.6s linear infinite!important}}
 .cf-ts:empty{display:none}.cf-ts{min-height:65px}
+
+/* ---------- tap-to-pick chips (Find Team form) ---------- */
+.fld{display:flex;flex-direction:column;gap:7px;font-weight:700;font-size:14px}
+.fld em{font-style:normal;color:var(--muted);font-weight:600}
+.grid2 .full{grid-column:1/-1}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick label{display:inline-flex;flex-direction:row;gap:0;cursor:pointer}
+.pick input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.pick span{display:inline-block;padding:8px 14px;border:2px solid #D5D5D5;border-radius:99px;font-weight:700;font-size:14px;color:var(--ink);background:#fff;transition:all .15s ease;user-select:none}
+.pick label:hover span{border-color:var(--o1)}
+.pick input:checked+span{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.pick input:focus-visible+span{outline:3px solid var(--o1);outline-offset:2px}
