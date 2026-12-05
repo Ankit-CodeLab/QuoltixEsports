@@ -1,6 +1,6 @@
 /* ================= Quoltix admin panel (open the site at #admin) ================= */
 (() => {
-  const view = $('#adminView'), body = $('#adBody'), msg = $('#adMsg');
+  const view = $('#adminView'), body = $('#mgBody'), msg = $('#mgMsg');
   const S = { key: '', data: null, tab: 'tournaments', sel: '', booted: false };
   const MAPS_STATUS = ['open', 'closed', 'completed', 'hidden'];
 
@@ -71,32 +71,32 @@
 
   function boot() {
     S.booted = true;
-    $('#adHint').textContent = DEMO_MODE ? 'Demo mode: example data, nothing is saved. Password: demo' : '';
+    $('#mgHint').textContent = DEMO_MODE ? 'Demo mode: example data, nothing is saved. Password: demo' : '';
     try { S.key = sessionStorage.getItem('qx_admin') || ''; } catch (e) { S.key = ''; }
     if (S.key) refresh(true); else showLogin();
   }
 
   function showLogin(err = '') {
-    $('#adLogin').hidden = false; $('#adPanel').hidden = true; $('#adLogout').hidden = true;
-    $('#adLoginErr').textContent = err;
+    $('#mgLogin').hidden = false; $('#mgPanel').hidden = true; $('#mgLogout').hidden = true;
+    $('#mgLoginErr').textContent = err;
   }
 
-  $('#adLogin').addEventListener('submit', async e => {
+  $('#mgLogin').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Checking…';
-    const key = $('#adPass').value;
+    const key = $('#mgPass').value;
     try {
       S.key = key;
       busy('Logging in…');
       const r = await call('login', { key });
       unbusy();
       if (!r.ok) { S.key = ''; showLogin(r.error); }
-      else { try { sessionStorage.setItem('qx_admin', key); } catch (e) {} $('#adPass').value = ''; await refresh(true); }
+      else { try { sessionStorage.setItem('qx_admin', key); } catch (e) {} $('#mgPass').value = ''; await refresh(true); }
     } catch (err) { unbusy(); showLogin('Network error. Check your internet.'); }
     btn.disabled = false; btn.textContent = 'Log in';
   });
 
-  $('#adLogout').addEventListener('click', () => {
+  $('#mgLogout').addEventListener('click', () => {
     S.key = ''; S.data = null; try { sessionStorage.removeItem('qx_admin'); } catch (e) {}
     showLogin();
   });
@@ -108,7 +108,7 @@
       if (show) unbusy();
       if (!r.ok) { if (r.auth) { S.key = ''; try { sessionStorage.removeItem('qx_admin'); } catch (e) {} } showLogin(r.error); return; }
       S.data = r;
-      $('#adLogin').hidden = true; $('#adPanel').hidden = false; $('#adLogout').hidden = false;
+      $('#mgLogin').hidden = true; $('#mgPanel').hidden = false; $('#mgLogout').hidden = false;
       if (!S.sel || !r.tournaments.some(t => t.id === S.sel)) S.sel = r.tournaments[0]?.id || '';
       render();
     } catch (e) { unbusy(); flash('Could not load data. Check your internet and refresh.', true); }
@@ -120,11 +120,11 @@
   }
 
   /* ---------- tabs ---------- */
-  document.querySelectorAll('.ad-tab').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); }));
+  document.querySelectorAll('.mg-tab').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); }));
 
   function render() {
     const d = S.data;
-    document.querySelectorAll('.ad-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+    document.querySelectorAll('.mg-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
     const pend = d.registrations.filter(r => r.status === 'pending').length;
     const unapproved = d.posts.filter(p => !p.approved).length;
     $('#cntPending').textContent = pend || '';
@@ -137,14 +137,14 @@
     const cards = d.tournaments.map(t => {
       const start = toDate(t.date, t.time);
       const pend = d.registrations.filter(r => r.tournamentId === t.id && r.status === 'pending').length;
-      return `<div class="ad-card">
-        <div class="ad-row"><h4>${esc(t.name)}</h4><span class="st ${esc(t.status)}">${esc(t.status)}</span></div>
-        <div class="ad-meta">
+      return `<div class="mg-card">
+        <div class="mg-row"><h4>${esc(t.name)}</h4><span class="st ${esc(t.status)}">${esc(t.status)}</span></div>
+        <div class="mg-meta">
           <span><b>${fmtDay(start)}</b> · ${fmtTime(start)}</span><span>${esc(t.map)} · ${esc(t.mode)} ${esc(t.perspective)}</span>
           <span>Entry <b>${t.entryFee ? inr(t.entryFee) : 'Free'}</b></span><span>Prize <b>${inr(t.prizePool)}</b></span>
           <span>Teams <b>${t.filled} / ${t.slots}</b>${pend ? ` · <b style="color:#B54800">${pend} pending</b>` : ''}</span>
         </div>
-        <div class="ad-btns">
+        <div class="mg-btns">
           <button class="mini" data-act="editT" data-id="${esc(t.id)}">Edit</button>
           <button class="mini" data-act="openRegs" data-id="${esc(t.id)}">Registrations →</button>
           <label class="sr" style="flex-direction:row;align-items:center;gap:6px">Status
@@ -153,8 +153,8 @@
         </div>
       </div>`;
     }).join('');
-    return `<div class="ad-bar"><h3>TOURNAMENTS</h3><button class="btn grad sm" data-act="newT">+ New tournament</button></div>
-      <div class="ad-list">${cards || '<div class="empty">No tournaments yet. Create your first one.</div>'}</div>`;
+    return `<div class="mg-bar"><h3>TOURNAMENTS</h3><button class="btn grad sm" data-act="newT">+ New tournament</button></div>
+      <div class="mg-list">${cards || '<div class="empty">No tournaments yet. Create your first one.</div>'}</div>`;
   }
 
   const tDlg = $('#tDlg'), tForm = $('#tForm');
@@ -213,22 +213,22 @@
           : r.utr
             ? `<button class="mini go" data-act="reg" data-st="registered" data-row="${r.row}">✓ Payment found – confirm</button>`
             : `<button class="mini" data-act="reg" data-st="registered" data-row="${r.row}">Restore</button>`;
-      return `<div class="ad-card">
-        <div class="ad-row"><h4>#${r.slot} ${esc(r.teamName)}</h4><span class="st ${esc(r.status)}">${esc(r.status)}</span></div>
-        ${r.status === 'expired' ? '<div class="ad-meta" style="color:#B54800"><b>Not verified within the hold time – slot released.</b></div>' : ''}
-        <div class="ad-meta">
+      return `<div class="mg-card">
+        <div class="mg-row"><h4>#${r.slot} ${esc(r.teamName)}</h4><span class="st ${esc(r.status)}">${esc(r.status)}</span></div>
+        ${r.status === 'expired' ? '<div class="mg-meta" style="color:#B54800"><b>Not verified within the hold time – slot released.</b></div>' : ''}
+        <div class="mg-meta">
           <span>Captain <b>${esc(r.captainName)}</b></span>
           <span>WhatsApp <b class="mono">${esc(r.captainWhatsApp)}</b> <button class="mini" style="padding:2px 8px" data-act="copy" data-text="${esc(r.captainWhatsApp)}">Copy</button></span>
           ${r.captainInstagram ? `<span>IG <b>@${esc(r.captainInstagram)}</b></span>` : ''}
           ${r.utr ? `<span>UTR <b class="mono">${esc(r.utr)}</b></span>` : ''}
         </div>
         <div class="pl">${players}</div>
-        <div class="ad-btns">${btns}</div>
+        <div class="mg-btns">${btns}</div>
       </div>`;
     }).join('');
-    return `<div class="ad-bar">
-        <select class="ad-sel" data-act="selT" aria-label="Tournament">${d.tournaments.map(x => `<option value="${esc(x.id)}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name)} – ${fmtDay(toDate(x.date, x.time))}</option>`).join('')}</select>
-        <div class="ad-btns">
+    return `<div class="mg-bar">
+        <select class="mg-sel" data-act="selT" aria-label="Tournament">${d.tournaments.map(x => `<option value="${esc(x.id)}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name)} – ${fmtDay(toDate(x.date, x.time))}</option>`).join('')}</select>
+        <div class="mg-btns">
           <button class="mini" data-act="copyWA">Copy WhatsApp numbers</button>
           <button class="mini" data-act="copySlots">Copy slot list</button>
         </div>
@@ -239,28 +239,28 @@
         <div class="stat"><b>${t.slots - n('registered') - n('pending')}</b>Slots left</div>
         <div class="stat"><b>${gone}</b>Rejected / expired</div>
       </div>
-      <div class="ad-list">${cards || '<div class="empty">No registrations yet.</div>'}</div>`;
+      <div class="mg-list">${cards || '<div class="empty">No registrations yet.</div>'}</div>`;
   }
 
   /* ---------- posts ---------- */
   function viewPosts(d) {
-    const card = p => `<div class="ad-card">
-      <div class="ad-row"><h4>${esc(p.name)}</h4><span class="st ${p.approved ? 'open' : 'pending'}">${p.approved ? 'live' : 'waiting'}</span></div>
-      <div class="ad-meta"><span><b>${p.type === 'team' ? 'Team needs player' : 'Player looking for team'}</b></span>
+    const card = p => `<div class="mg-card">
+      <div class="mg-row"><h4>${esc(p.name)}</h4><span class="st ${p.approved ? 'open' : 'pending'}">${p.approved ? 'live' : 'waiting'}</span></div>
+      <div class="mg-meta"><span><b>${p.type === 'team' ? 'Team needs player' : 'Player looking for team'}</b></span>
         ${p.roles ? `<span>${esc(p.roles)}</span>` : ''}${p.level ? `<span>${esc(p.level)}</span>` : ''}
         <span>IG <b>@${esc(p.instagram)}</b></span><span>${esc(p.timestamp || '')}</span></div>
       ${p.message ? `<p style="font-size:14px;color:var(--sub)">${esc(p.message)}</p>` : ''}
-      <div class="ad-btns">
+      <div class="mg-btns">
         ${p.approved
           ? `<button class="mini" data-act="post" data-ap="0" data-row="${p.row}" data-id="${esc(p.id)}">Hide from site</button>`
           : `<button class="mini go" data-act="post" data-ap="1" data-row="${p.row}" data-id="${esc(p.id)}">✓ Approve</button>`}
         <button class="mini no" data-act="delPost" data-row="${p.row}" data-id="${esc(p.id)}" data-confirm>Delete</button>
       </div></div>`;
     const wait = d.posts.filter(p => !p.approved), live = d.posts.filter(p => p.approved);
-    return `<div class="ad-sub">WAITING FOR APPROVAL (${wait.length})</div>
-      <div class="ad-list">${wait.map(card).join('') || '<div class="empty">Nothing to approve.</div>'}</div>
-      <div class="ad-sub">LIVE ON SITE (${live.length})</div>
-      <div class="ad-list">${live.map(card).join('') || '<div class="empty">No live posts.</div>'}</div>`;
+    return `<div class="mg-sub">WAITING FOR APPROVAL (${wait.length})</div>
+      <div class="mg-list">${wait.map(card).join('') || '<div class="empty">Nothing to approve.</div>'}</div>
+      <div class="mg-sub">LIVE ON SITE (${live.length})</div>
+      <div class="mg-list">${live.map(card).join('') || '<div class="empty">No live posts.</div>'}</div>`;
   }
 
   /* ---------- actions ---------- */
