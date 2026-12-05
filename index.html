@@ -123,31 +123,31 @@
 
 <!-- ADMIN -->
 <section id="adminView" class="admin" hidden>
-  <div class="ad-top">
-    <div class="wrap ad-top-in">
+  <div class="mg-top">
+    <div class="wrap mg-top-in">
       <a class="logo" href="#home"><img src="assets/q.png" alt=""><span>QUOLTIX<b class="gtext">ADMIN</b></span></a>
-      <div class="ad-actions">
-        <a class="ad-link" href="#home">View site</a>
-        <button class="ad-link" id="adLogout" hidden>Log out</button>
+      <div class="mg-actions">
+        <a class="mg-link" href="#home">View site</a>
+        <button class="mg-link" id="mgLogout" hidden>Log out</button>
       </div>
     </div>
   </div>
   <div class="wrap">
-    <form class="ad-login" id="adLogin">
+    <form class="mg-login" id="mgLogin">
       <h2>ADMIN <span class="gtext">LOGIN</span></h2>
-      <label for="adPass">Password<input type="password" id="adPass" autocomplete="current-password" required></label>
-      <p class="note" id="adHint"></p>
-      <p class="err" id="adLoginErr" role="alert"></p>
+      <label for="mgPass">Password<input type="password" id="mgPass" autocomplete="current-password" required></label>
+      <p class="note" id="mgHint"></p>
+      <p class="err" id="mgLoginErr" role="alert"></p>
       <button class="btn grad full" type="submit">Log in</button>
     </form>
-    <div id="adPanel" hidden>
-      <div class="ad-tabs" role="tablist">
-        <button class="ad-tab on" data-tab="tournaments">Tournaments</button>
-        <button class="ad-tab" data-tab="regs">Registrations <i id="cntPending"></i></button>
-        <button class="ad-tab" data-tab="posts">Find Team <i id="cntPosts"></i></button>
+    <div id="mgPanel" hidden>
+      <div class="mg-tabs" role="tablist">
+        <button class="mg-tab on" data-tab="tournaments">Tournaments</button>
+        <button class="mg-tab" data-tab="regs">Registrations <i id="cntPending"></i></button>
+        <button class="mg-tab" data-tab="posts">Find Team <i id="cntPosts"></i></button>
       </div>
-      <p class="ad-msg" id="adMsg" role="status"></p>
-      <div id="adBody"></div>
+      <p class="mg-msg" id="mgMsg" role="status"></p>
+      <div id="mgBody"></div>
     </div>
   </div>
 </section>
