@@ -353,6 +353,7 @@ html.qx-anim .rv.in{opacity:1;transform:none}
 .pick input:focus-visible+span{outline:3px solid var(--o1);outline-offset:2px}
 
 /* ---------- solo registration ---------- */
+#regForm.duo .duo-hide{display:none}
 #regForm.solo .squad-only,#regForm.solo .sq{display:none}
 #regForm.solo .ph,#regForm.solo .pr{grid-template-columns:1fr 1fr}
 
@@ -360,3 +361,16 @@ html.qx-anim .rv.in{opacity:1;transform:none}
 .p-more{text-align:center;margin-top:18px}
 .more-btn{background:#fff;color:#111;border:2px solid #111;box-shadow:3px 3px 0 #111;font-weight:800;padding:11px 22px;border-radius:12px;cursor:pointer}
 .more-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+
+/* find team: 2 cards per row on phones */
+@media (max-width:640px){
+  .p-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .pcard{padding:12px;gap:7px;box-shadow:3px 3px 0 var(--o1);min-width:0}
+  .ptype{font-size:9.5px;letter-spacing:.06em;padding:3px 7px}
+  .pcard h4{font-size:19px;overflow-wrap:anywhere}
+  .chip{font-size:11px;padding:3px 8px}
+  .meta{font-size:12px;gap:1px 6px}
+  .meta dd{overflow-wrap:anywhere}
+  .pcard p{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .ig{font-size:12px;padding:7px 9px;max-width:100%;overflow-wrap:anywhere}
+}
