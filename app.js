@@ -1,11 +1,11 @@
 /* ================= CONFIG – edit these ================= */
 const CONFIG = {
-  API_URL: '',                       // paste your Apps Script Web app URL here (empty = demo mode)
+  API_URL: 'https://script.google.com/macros/s/AKfycbz9ikW-wDBPPug7arGglDc6hs2d4cBjjsk7l7UjobF9sBtRAmD-h0y0VFq2WHMqzvsH/exec',                       // paste your Apps Script Web app URL here (empty = demo mode)
   INSTAGRAM: 'quoltix.esports',
-  WHATSAPP_CHANNEL: '',              // e.g. https://whatsapp.com/channel/xxxx
+  WHATSAPP_CHANNEL: 'https://whatsapp.com/channel/0029VbEFaiK30LKNLixfSv0n',              // e.g. https://whatsapp.com/channel/xxxx
   YOUTUBE: 'https://www.youtube.com/@QuoltixEsports',
   FACEBOOK: 'https://www.facebook.com/profile.php?id=61597127818728',
-  UPI_ID: '',                        // your business UPI ID for paid tournaments, e.g. quoltix@ybl
+  UPI_ID: 'ankitkumarr2323-1@okaxis',                        // your business UPI ID for paid tournaments, e.g. quoltix@ybl
   UPI_NAME: 'Quoltix eSports',
   TURNSTILE_SITEKEY: ''              // optional bot check – Cloudflare Turnstile site key (see SETUP.md)
 };
