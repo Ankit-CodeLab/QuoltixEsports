@@ -351,3 +351,12 @@ html.qx-anim .rv.in{opacity:1;transform:none}
 .pick label:hover span{border-color:var(--o1)}
 .pick input:checked+span{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.12)}
 .pick input:focus-visible+span{outline:3px solid var(--o1);outline-offset:2px}
+
+/* ---------- solo registration ---------- */
+#regForm.solo .squad-only,#regForm.solo .sq{display:none}
+#regForm.solo .ph,#regForm.solo .pr{grid-template-columns:1fr 1fr}
+
+/* find team: show more */
+.p-more{text-align:center;margin-top:18px}
+.more-btn{background:#fff;color:#111;border:2px solid #111;box-shadow:3px 3px 0 #111;font-weight:800;padding:11px 22px;border-radius:12px;cursor:pointer}
+.more-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
