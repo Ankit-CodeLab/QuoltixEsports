@@ -15,7 +15,10 @@
       p3Ign: 'Snipe' + i, p3Uid: '53' + (1000000 + i * 43), p4Ign: 'Rush' + i, p4Uid: '54' + (1000000 + i * 47),
       subIgn: '', subUid: '', utr: utr || '', status, timestamp: '2026-12-01 1' + (i % 10) + ':2' + i % 6
     });
-    DEMO.registrations = [0, 1, 2, 3].map(i => mk('livik-0512', i, 'registered'))
+    const solo = (i, status, utr) => ({ ...mk('livik-1312', i, status, utr), teamName: 'Player' + (i + 1) + '_ex', captainName: 'Player' + (i + 1) + '_ex',
+      p1Ign: 'Player' + (i + 1) + '_ex', p2Ign: '', p2Uid: '', p3Ign: '', p3Uid: '', p4Ign: '', p4Uid: '' });
+    DEMO.registrations = [0, 1, 2, 3, 4].map(i => solo(i, 'registered', '4' + String(51234567890 + i * 1111)))
+      .concat([5, 6].map(i => solo(i, 'pending', '4' + String(51234567890 + i * 1111))))
       .concat([0, 1, 2, 3, 4, 5].map(i => mk('erangel-demo', i, 'registered', '4' + String(31234567890 + i * 1111))))
       .concat([6, 7].map(i => mk('erangel-demo', i, 'pending', '4' + String(31234567890 + i * 1111))))
       .concat([mk('erangel-demo', 8, 'rejected', '400000000000'), mk('erangel-demo', 9, 'expired', '431234577999')]);
@@ -204,7 +207,7 @@
     const n = s => regs.filter(r => r.status === s).length;
     const gone = n('rejected') + n('expired');
     const cards = regs.map(r => {
-      const players = [1, 2, 3, 4].map(i => `<span>P${i}: <b>${esc(r['p' + i + 'Ign'])}</b> <span class="mono">${esc(r['p' + i + 'Uid'])}</span></span>`)
+      const players = [1, 2, 3, 4].filter(i => r['p' + i + 'Ign']).map(i => `<span>${t.mode === 'Solo' ? 'Player' : 'P' + i}: <b>${esc(r['p' + i + 'Ign'])}</b> <span class="mono">${esc(r['p' + i + 'Uid'])}</span></span>`)
         .concat(r.subIgn ? [`<span>Sub: <b>${esc(r.subIgn)}</b> <span class="mono">${esc(r.subUid)}</span></span>`] : []).join('');
       const btns = r.status === 'pending'
         ? `<button class="mini go" data-act="reg" data-st="registered" data-row="${r.row}">✓ Confirm payment</button><button class="mini no" data-act="reg" data-st="rejected" data-row="${r.row}" data-confirm>Reject</button>`
@@ -217,7 +220,7 @@
         <div class="mg-row"><h4>#${r.slot} ${esc(r.teamName)}</h4><span class="st ${esc(r.status)}">${esc(r.status)}</span></div>
         ${r.status === 'expired' ? '<div class="mg-meta" style="color:#B54800"><b>Not verified within the hold time – slot released.</b></div>' : ''}
         <div class="mg-meta">
-          <span>Captain <b>${esc(r.captainName)}</b></span>
+          ${t.mode === 'Solo' ? '' : `<span>Captain <b>${esc(r.captainName)}</b></span>`}
           <span>WhatsApp <b class="mono">${esc(r.captainWhatsApp)}</b> <button class="mini" style="padding:2px 8px" data-act="copy" data-text="${esc(r.captainWhatsApp)}">Copy</button></span>
           ${r.captainInstagram ? `<span>IG <b>@${esc(r.captainInstagram)}</b></span>` : ''}
           ${r.utr ? `<span>UTR <b class="mono">${esc(r.utr)}</b></span>` : ''}
