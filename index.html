@@ -71,6 +71,7 @@
         <button class="btn grad sm" id="openPost">+ Post</button>
       </div>
       <div id="pList" class="p-list"><div class="sk sk-p"><i></i><i></i><i></i></div><div class="sk sk-p"><i></i><i></i><i></i></div><div class="sk sk-p"><i></i><i></i><i></i></div></div>
+      <div class="p-more" id="pMore" hidden><button class="btn sm more-btn" id="pMoreBtn" type="button"></button></div>
     </div>
   </section>
 
@@ -198,25 +199,25 @@
 <dialog id="regDlg">
   <form id="regForm" novalidate>
     <div class="dlg-head">
-      <div><div class="k">REGISTER SQUAD</div><h3 id="regTitle">Tournament</h3></div>
+      <div><div class="k" id="regKicker">REGISTER SQUAD</div><h3 id="regTitle">Tournament</h3></div>
       <button type="button" class="x" data-close aria-label="Close">×</button>
     </div>
     <input type="hidden" name="tournamentId">
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="grid2">
-      <label>Team name<input name="teamName" maxlength="30" required></label>
-      <label>Captain name<input name="captainName" maxlength="40" required></label>
-      <label>Captain WhatsApp<input name="captainWhatsApp" inputmode="numeric" maxlength="13" placeholder="10-digit number" required>
+      <label class="squad-only">Team name<input name="teamName" maxlength="30" required></label>
+      <label class="squad-only">Captain name<input name="captainName" maxlength="40" required></label>
+      <label><span id="waLbl">Captain WhatsApp</span><input name="captainWhatsApp" inputmode="numeric" maxlength="13" placeholder="10-digit number" required>
         <small>Private – only used to add you to the match group</small></label>
-      <label><span>Captain Instagram <em>(optional)</em></span><input name="captainInstagram" maxlength="31" placeholder="@yourid"></label>
+      <label><span><span id="igLbl">Captain Instagram</span> <em>(optional)</em></span><input name="captainInstagram" maxlength="31" placeholder="@yourid"></label>
     </div>
     <div class="players">
-      <div class="ph"><span>Player</span><span>IGN</span><span>UID</span></div>
-      <div class="pr"><span>1 <small>Captain</small></span><input name="p1Ign" maxlength="20" required><input name="p1Uid" inputmode="numeric" maxlength="15" required></div>
-      <div class="pr"><span>2</span><input name="p2Ign" maxlength="20" required><input name="p2Uid" inputmode="numeric" maxlength="15" required></div>
-      <div class="pr"><span>3</span><input name="p3Ign" maxlength="20" required><input name="p3Uid" inputmode="numeric" maxlength="15" required></div>
-      <div class="pr"><span>4</span><input name="p4Ign" maxlength="20" required><input name="p4Uid" inputmode="numeric" maxlength="15" required></div>
-      <div class="pr"><span>Sub <small>Optional</small></span><input name="subIgn" maxlength="20"><input name="subUid" inputmode="numeric" maxlength="15"></div>
+      <div class="ph"><span class="sq">Player</span><span id="ignHead">IGN</span><span>UID</span></div>
+      <div class="pr"><span class="sq">1 <small>Captain</small></span><input name="p1Ign" maxlength="20" required><input name="p1Uid" inputmode="numeric" maxlength="15" required></div>
+      <div class="pr squad-only"><span>2</span><input name="p2Ign" maxlength="20" required><input name="p2Uid" inputmode="numeric" maxlength="15" required></div>
+      <div class="pr squad-only"><span>3</span><input name="p3Ign" maxlength="20" required><input name="p3Uid" inputmode="numeric" maxlength="15" required></div>
+      <div class="pr squad-only"><span>4</span><input name="p4Ign" maxlength="20" required><input name="p4Uid" inputmode="numeric" maxlength="15" required></div>
+      <div class="pr squad-only"><span>Sub <small>Optional</small></span><input name="subIgn" maxlength="20"><input name="subUid" inputmode="numeric" maxlength="15"></div>
     </div>
     <div class="pay" id="payBox" hidden>
       <div class="pay-head"><span>ENTRY FEE</span><b id="payAmt"></b></div>
