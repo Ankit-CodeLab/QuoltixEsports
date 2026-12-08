@@ -1,11 +1,11 @@
 /* ================= CONFIG – edit these ================= */
 const CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbz9ikW-wDBPPug7arGglDc6hs2d4cBjjsk7l7UjobF9sBtRAmD-h0y0VFq2WHMqzvsH/exec',                       // paste your Apps Script Web app URL here (empty = demo mode)
+  API_URL: '',                       // paste your Apps Script Web app URL here (empty = demo mode)
   INSTAGRAM: 'quoltix.esports',
-  WHATSAPP_CHANNEL: 'https://whatsapp.com/channel/0029VbEFaiK30LKNLixfSv0n',              // e.g. https://whatsapp.com/channel/xxxx
+  WHATSAPP_CHANNEL: '',              // e.g. https://whatsapp.com/channel/xxxx
   YOUTUBE: 'https://www.youtube.com/@QuoltixEsports',
   FACEBOOK: 'https://www.facebook.com/profile.php?id=61597127818728',
-  UPI_ID: 'ankitkumarr2323-1@okaxis',                        // your business UPI ID for paid tournaments, e.g. quoltix@ybl
+  UPI_ID: '',                        // your business UPI ID for paid tournaments, e.g. quoltix@ybl
   UPI_NAME: 'Quoltix eSports',
   TURNSTILE_SITEKEY: ''              // optional bot check – Cloudflare Turnstile site key (see SETUP.md)
 };
@@ -13,12 +13,12 @@ const CONFIG = {
 
 const DEMO = {
   tournaments: [{
-    id: 'livik-0512', name: 'Livik Showdown', map: 'Livik', mode: 'Squad', perspective: 'TPP',
-    date: '2026-12-05', time: '17:00', regCloses: '2026-12-04 22:00', entryFee: 0, prizePool: 300,
-    prizes: [150, 100, 50], slots: 13, matches: 1, status: 'open', filled: 4,
-    note: 'Room ID shared at 4:45 PM in the official group'
+    id: 'livik-1312', name: 'Livik Solo Showdown', map: 'Livik', mode: 'Solo', perspective: 'TPP',
+    date: '2026-12-13', time: '14:00', regCloses: '2026-12-13 13:00', entryFee: 20, prizePool: 600,
+    prizes: [200, 120, 80], slots: 48, matches: 1, status: 'open', filled: 7,
+    note: 'Room 1:45 PM · Most kills: 100 / 60 / 40 INR · Min 30 players, else full refund'
   }, {
-    id: 'erangel-demo', name: 'Erangel Clash (Example)', map: 'Erangel', mode: 'Squad', perspective: 'TPP',
+    id: 'erangel-demo', name: 'Erangel Squad Clash (Example)', map: 'Erangel', mode: 'Squad', perspective: 'TPP',
     date: '2026-12-12', time: '20:00', regCloses: '2026-12-11 22:00', entryFee: 50, prizePool: 500,
     prizes: [250, 150, 100], slots: 25, matches: 3, status: 'open', filled: 9,
     note: 'Example paid tournament – shows how entry fee payment works'
@@ -107,7 +107,7 @@ function renderTournaments() {
         <div class="facts">
           <div class="fact"><div class="k">DATE</div><b>${fmtDay(start)}</b><small>${fmtWeek(start)}</small></div>
           <div class="fact"><div class="k">TIME</div><b>${fmtTime(start)}</b><small>IST</small></div>
-          <div class="fact"><div class="k">ENTRY</div><b>${t.entryFee ? inr(t.entryFee) : 'FREE'}</b><small>${t.entryFee ? 'per team' : 'no fee'}</small></div>
+          <div class="fact"><div class="k">ENTRY</div><b>${t.entryFee ? inr(t.entryFee) : 'FREE'}</b><small>${t.entryFee ? (isSolo(t) ? 'per player' : 'per team') : 'no fee'}</small></div>
           <div class="fact"><div class="k">MAP</div><b>${esc(t.map).toUpperCase()}</b><small>${esc(t.mode)} ${esc(t.perspective)}</small></div>
         </div>
         <div class="slots">
@@ -116,7 +116,7 @@ function renderTournaments() {
         </div>
         ${open ? `<div class="countdown" data-closes="${closes.getTime()}">Registration closes in <b>…</b></div>` : ''}
         ${t.note ? `<div class="t-note">ℹ️ ${esc(t.note)}</div>` : ''}
-        <button class="btn grad full" data-reg="${esc(t.id)}" ${open ? '' : 'disabled'}>${open ? 'Register Squad' : label}</button>
+        <button class="btn grad full" data-reg="${esc(t.id)}" ${open ? '' : 'disabled'}>${open ? (isSolo(t) ? 'Register Now' : 'Register Squad') : label}</button>
       </div>
     </article>`;
   }).join('');
@@ -133,6 +133,9 @@ function tickCountdowns() {
 }
 setInterval(tickCountdowns, 30000);
 
+const isSolo = t => String(t.mode).toLowerCase() === 'solo';
+let curSolo = false;
+
 /* ---------- register ---------- */
 const regDlg = $('#regDlg'), regForm = $('#regForm');
 
@@ -144,6 +147,12 @@ document.addEventListener('click', e => {
   regForm.hidden = false; $('#regDone').hidden = true; $('#regErr').textContent = '';
   regForm.tournamentId.value = t.id;
   $('#regTitle').textContent = t.name;
+  curSolo = isSolo(t);
+  regForm.classList.toggle('solo', curSolo);
+  $('#regKicker').textContent = curSolo ? 'REGISTER – SOLO' : 'REGISTER SQUAD';
+  $('#waLbl').textContent = curSolo ? 'Your WhatsApp' : 'Captain WhatsApp';
+  $('#igLbl').textContent = curSolo ? 'Your Instagram' : 'Captain Instagram';
+  $('#ignHead').textContent = curSolo ? 'Your IGN (in-game name)' : 'IGN';
   currentFee = t.entryFee || 0;
   $('#payBox').hidden = !currentFee;
   if (currentFee) showPayment(t);
@@ -154,22 +163,26 @@ regForm.addEventListener('submit', async e => {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(regForm));
   f.agree = regForm.agree.checked;
+  if (curSolo) {                       // solo: one player, no team
+    f.teamName = (f.p1Ign || '').trim(); f.captainName = f.teamName;
+    f.p2Ign = f.p3Ign = f.p4Ign = f.p2Uid = f.p3Uid = f.p4Uid = f.subIgn = f.subUid = '';
+  }
   const err = validateReg(f) || (currentFee && !/^\d{12}$/.test((f.utr || '').trim()) ? { msg: 'Enter the 12-digit UPI Transaction ID (UTR) after paying.', field: 'utr' } : null);
   regForm.querySelectorAll('input.bad').forEach(i => i.classList.remove('bad'));
   if (err) { showErr('#regErr', err.msg); err.field && regForm[err.field]?.classList.add('bad'); return; }
   await submit(regForm, '#regErr', { action: 'register', ...f }, r => {
     $('#regDoneMsg').innerHTML = r.pending
-      ? `<b>${esc(f.teamName)}</b> – slot <b>#${r.slot}</b> is reserved for <b>${r.holdHours || 3} hours</b>. <span class="pending">Payment is pending verification</span>. Once we match your UTR, we'll confirm on the captain's WhatsApp and add you to the match group.`
-      : `<b>${esc(f.teamName)}</b> is registered${r.slot ? ` – your slot number is <b>#${r.slot}</b>` : ''}. We'll add the captain's WhatsApp to the match group before the match.`;
+      ? `<b>${esc(f.teamName)}</b> – slot <b>#${r.slot}</b> is reserved for <b>${r.holdHours || 3} hours</b>. <span class="pending">Payment is pending verification</span>. Once we match your UTR, we'll confirm on ${curSolo ? 'your' : 'the captain\'s'} WhatsApp and add you to the match group.`
+      : `<b>${esc(f.teamName)}</b> is registered${r.slot ? ` – your slot number is <b>#${r.slot}</b>` : ''}. We'll add ${curSolo ? 'your' : 'the captain\'s'} WhatsApp to the match group before the match.`;
     regForm.hidden = true; $('#regDone').hidden = false;
     loadTournaments();
-  }, 'Registering your team…');
+  }, curSolo ? 'Registering you…' : 'Registering your team…');
 });
 
 let currentFee = 0;
 function showPayment(t) {
   const upi = CONFIG.UPI_ID || 'yourname@bank';
-  $('#payAmt').textContent = inr(t.entryFee) + ' / team';
+  $('#payAmt').textContent = inr(t.entryFee) + (isSolo(t) ? ' / player' : ' / team');
   $('#upiId').textContent = upi + (CONFIG.UPI_ID ? '' : ' (example)');
   const link = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(CONFIG.UPI_NAME)}&am=${t.entryFee}&cu=INR&tn=${encodeURIComponent(t.name + ' entry')}`;
   const box = $('#qr'); box.innerHTML = '';
@@ -184,6 +197,16 @@ $('#copyUpi').addEventListener('click', async () => {
 });
 
 function validateReg(f) {
+  if (curSolo) {
+    if (f.p1Ign.trim().length < 2) return { msg: 'Enter your in-game name (IGN).', field: 'p1Ign' };
+    if (!/^\d{6,15}$/.test(f.p1Uid.trim())) return { msg: 'Enter your UID (numbers only).', field: 'p1Uid' };
+    const wa = f.captainWhatsApp.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    if (!/^[6-9]\d{9}$/.test(wa)) return { msg: 'Enter a valid 10-digit WhatsApp number.', field: 'captainWhatsApp' };
+    const ig = f.captainInstagram.trim().replace(/^@/, '');
+    if (ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) return { msg: 'Instagram ID looks wrong.', field: 'captainInstagram' };
+    if (!f.agree) return { msg: 'Please accept the rules.' };
+    return null;
+  }
   if (f.teamName.trim().length < 2) return { msg: 'Enter a team name.', field: 'teamName' };
   if (!f.captainName.trim()) return { msg: 'Enter the captain name.', field: 'captainName' };
   const wa = f.captainWhatsApp.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
@@ -207,7 +230,8 @@ function validateReg(f) {
 }
 
 /* ---------- find team ---------- */
-let posts = [], filter = 'all';
+let posts = [], filter = 'all', shown = 6;
+const PAGE = 6;   // posts shown at first, and added per tap of Show more
 
 async function loadPosts() {
   const saved = store('qx_p');
@@ -218,8 +242,11 @@ async function loadPosts() {
 
 function renderPosts() {
   const list = posts.filter(p => filter === 'all' || p.type === filter);
-  if (!list.length) { $('#pList').innerHTML = '<div class="empty">No posts yet. Be the first to post!</div>'; return; }
-  $('#pList').innerHTML = list.map(p => {
+  if (!list.length) { $('#pList').innerHTML = '<div class="empty">No posts yet. Be the first to post!</div>'; $('#pMore').hidden = true; return; }
+  const left = list.length - shown;
+  $('#pMore').hidden = left <= 0;
+  if (left > 0) $('#pMoreBtn').textContent = 'Show more (' + left + ' more)';
+  $('#pList').innerHTML = list.slice(0, shown).map(p => {
     const roles = String(p.roles || '').split(',').map(s => s.trim()).filter(Boolean);
     const meta = [['Tier', p.level], ['Timing', p.timing], ['Language', p.language], ['Device', p.device]].filter(m => m[1]);
     const ig = String(p.instagram || '').replace(/^@/, '');
@@ -237,8 +264,9 @@ function renderPosts() {
 
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
-  filter = t.dataset.f; renderPosts();
+  filter = t.dataset.f; shown = PAGE; renderPosts();
 }));
+$('#pMoreBtn').addEventListener('click', () => { shown += PAGE; renderPosts(); });
 
 const postDlg = $('#postDlg'), postForm = $('#postForm');
 $('#openPost').addEventListener('click', () => {
@@ -345,7 +373,7 @@ loadPosts();
     if (e.isIntersecting) { const t = e.target; t.classList.add('in'); io.unobserve(t);
       setTimeout(() => { t.classList.remove('rv', 'in'); t.style.removeProperty('--d'); }, 1300); }
   }), { threshold: .12, rootMargin: '0px 0px -40px 0px' });
-  const SEL = '.sec-head, .tcard, .pcard, .rule, .ad-card, .foot .wrap > *';
+  const SEL = '.sec-head, .tcard, .pcard, .rule, .mg-card, .foot .wrap > *';
   const tag = root => root.querySelectorAll(SEL).forEach(el => {
     if (el.dataset.rv) return; el.dataset.rv = 1;
     const sib = [...el.parentElement.children].filter(c => c.matches(SEL));
