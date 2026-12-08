@@ -30,6 +30,7 @@ const DEMO = {
   ]
 };
 const DEMO_MODE = !CONFIG.API_URL;
+if (DEMO_MODE) ['Nova','Blitz','Raven','Zeno','Aryan','Kira'].forEach((n, i) => DEMO.posts.push({ type: i % 2 ? 'team' : 'player', name: n + '_ex', roles: 'Assaulter', level: 'Diamond', timing: 'Anytime', language: 'Hindi', device: '', instagram: n.toLowerCase() + '.ex', message: 'Example post (demo only).' }));
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -116,7 +117,7 @@ function renderTournaments() {
         </div>
         ${open ? `<div class="countdown" data-closes="${closes.getTime()}">Registration closes in <b>…</b></div>` : ''}
         ${t.note ? `<div class="t-note">ℹ️ ${esc(t.note)}</div>` : ''}
-        <button class="btn grad full" data-reg="${esc(t.id)}" ${open ? '' : 'disabled'}>${open ? (isSolo(t) ? 'Register Now' : 'Register Squad') : label}</button>
+        <button class="btn grad full" data-reg="${esc(t.id)}" ${open ? '' : 'disabled'}>${open ? (isSolo(t) ? 'Register Now' : isDuo(t) ? 'Register Duo' : 'Register Squad') : label}</button>
       </div>
     </article>`;
   }).join('');
@@ -134,7 +135,8 @@ function tickCountdowns() {
 setInterval(tickCountdowns, 30000);
 
 const isSolo = t => String(t.mode).toLowerCase() === 'solo';
-let curSolo = false;
+const isDuo = t => String(t.mode).toLowerCase() === 'duo';
+let curSolo = false, curDuo = false;
 
 /* ---------- register ---------- */
 const regDlg = $('#regDlg'), regForm = $('#regForm');
@@ -148,8 +150,10 @@ document.addEventListener('click', e => {
   regForm.tournamentId.value = t.id;
   $('#regTitle').textContent = t.name;
   curSolo = isSolo(t);
+  curDuo = isDuo(t);
   regForm.classList.toggle('solo', curSolo);
-  $('#regKicker').textContent = curSolo ? 'REGISTER – SOLO' : 'REGISTER SQUAD';
+  regForm.classList.toggle('duo', curDuo);
+  $('#regKicker').textContent = curSolo ? 'REGISTER – SOLO' : curDuo ? 'REGISTER DUO' : 'REGISTER SQUAD';
   $('#waLbl').textContent = curSolo ? 'Your WhatsApp' : 'Captain WhatsApp';
   $('#igLbl').textContent = curSolo ? 'Your Instagram' : 'Captain Instagram';
   $('#ignHead').textContent = curSolo ? 'Your IGN (in-game name)' : 'IGN';
@@ -167,6 +171,7 @@ regForm.addEventListener('submit', async e => {
     f.teamName = (f.p1Ign || '').trim(); f.captainName = f.teamName;
     f.p2Ign = f.p3Ign = f.p4Ign = f.p2Uid = f.p3Uid = f.p4Uid = f.subIgn = f.subUid = '';
   }
+  if (curDuo) f.p3Ign = f.p4Ign = f.p3Uid = f.p4Uid = f.subIgn = f.subUid = '';   // duo: two players
   const err = validateReg(f) || (currentFee && !/^\d{12}$/.test((f.utr || '').trim()) ? { msg: 'Enter the 12-digit UPI Transaction ID (UTR) after paying.', field: 'utr' } : null);
   regForm.querySelectorAll('input.bad').forEach(i => i.classList.remove('bad'));
   if (err) { showErr('#regErr', err.msg); err.field && regForm[err.field]?.classList.add('bad'); return; }
@@ -214,7 +219,7 @@ function validateReg(f) {
   const ig = f.captainInstagram.trim().replace(/^@/, '');
   if (ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) return { msg: 'Instagram ID looks wrong.', field: 'captainInstagram' };
   const uids = [];
-  for (let i = 1; i <= 4; i++) {
+  for (let i = 1; i <= (curDuo ? 2 : 4); i++) {
     if (!f[`p${i}Ign`].trim()) return { msg: `Enter Player ${i}'s IGN.`, field: `p${i}Ign` };
     if (!/^\d{6,15}$/.test(f[`p${i}Uid`].trim())) return { msg: `Enter Player ${i}'s UID (numbers only).`, field: `p${i}Uid` };
     uids.push(f[`p${i}Uid`].trim());
