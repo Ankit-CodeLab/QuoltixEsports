@@ -374,3 +374,9 @@ html.qx-anim .rv.in{opacity:1;transform:none}
   .pcard p{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
   .ig{font-size:12px;padding:7px 9px;max-width:100%;overflow-wrap:anywhere}
 }
+
+/* match channel */
+.chan-link{margin-top:8px}
+.linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--o1,#FF6A00);text-decoration:underline;cursor:pointer}
+.ghost-dark{background:#fff;color:#111;border:2px solid #111;font-weight:800;padding:11px 22px;border-radius:12px;cursor:pointer;margin-top:10px}
+#regDone .btn.full,#chDone .btn.full{display:block;text-align:center;text-decoration:none}
