@@ -50,6 +50,7 @@
       <div class="sec-head">
         <h2>UPCOMING <span class="gtext">TOURNAMENTS</span></h2>
         <p>Register your squad before slots fill up.</p>
+        <p class="chan-link"><button type="button" class="linkbtn" id="openChan">Already registered? Get the match channel link</button></p>
       </div>
       <div id="tList" class="t-list"><div class="sk sk-t"><i></i><i></i><i></i><i></i></div><div class="sk sk-t"><i></i><i></i><i></i><i></i></div></div>
     </div>
@@ -185,6 +186,7 @@
     </div>
     <p class="note">Prize pool: <b id="tfPool">0 INR</b> (adds up automatically)</p>
     <label for="tf-note">Note for players <em>(optional)</em><input id="tf-note" name="note" maxlength="120" placeholder="Room ID shared at 4:45 PM in the official group"></label>
+    <label for="tf-channel">Match channel link <em>(shown only to registered players)</em><input id="tf-channel" name="channel" maxlength="200" inputmode="url" placeholder="https://whatsapp.com/channel/..."></label>
     <label for="tf-status">Status<select id="tf-status" name="status">
       <option value="open">Open – shown, registration on</option>
       <option value="closed">Closed – shown, registration off</option>
@@ -208,7 +210,7 @@
       <label class="squad-only">Team name<input name="teamName" maxlength="30" required></label>
       <label class="squad-only">Captain name<input name="captainName" maxlength="40" required></label>
       <label><span id="waLbl">Captain WhatsApp</span><input name="captainWhatsApp" inputmode="numeric" maxlength="13" placeholder="10-digit number" required>
-        <small>Private – only used to add you to the match group</small></label>
+        <small>Private – only used by the organisers to verify your registration</small></label>
       <label><span><span id="igLbl">Captain Instagram</span> <em>(optional)</em></span><input name="captainInstagram" maxlength="31" placeholder="@yourid"></label>
     </div>
     <div class="players">
@@ -243,7 +245,29 @@
   <div class="done" id="regDone" hidden>
     <div class="big gtext">REGISTERED!</div>
     <p id="regDoneMsg"></p>
-    <button class="btn grad" type="button" data-close>Done</button>
+    <a class="btn grad full" id="regChan" target="_blank" rel="noopener" hidden>Join the match channel</a>
+    <button class="btn ghost-dark" type="button" data-close>Done</button>
+  </div>
+</dialog>
+
+<!-- MATCH CHANNEL DIALOG -->
+<dialog id="chDlg">
+  <form id="chForm" novalidate>
+    <div class="dlg-head">
+      <div><div class="k">REGISTERED PLAYERS</div><h3>Match channel</h3></div>
+      <button type="button" class="x" data-close aria-label="Close">×</button>
+    </div>
+    <label>WhatsApp number used to register<input name="captainWhatsApp" inputmode="numeric" maxlength="14" placeholder="10-digit number"></label>
+    <label>Any player UID from your registration<input name="uid" inputmode="numeric" maxlength="15" placeholder="UID"></label>
+    <p class="note">Room ID and password are posted in this channel before the match. Paid entries get the link after we verify the payment.</p>
+    <p class="err" id="chErr" role="alert"></p>
+    <button class="btn grad full" type="submit">Get the link</button>
+  </form>
+  <div class="done" id="chDone" hidden>
+    <div class="big gtext">YOU'RE IN!</div>
+    <p>Join the channel and keep notifications on. Don't share the link.</p>
+    <a class="btn grad full" id="chLink" target="_blank" rel="noopener">Join the match channel</a>
+    <button class="btn ghost-dark" type="button" data-close>Done</button>
   </div>
 </dialog>
 
