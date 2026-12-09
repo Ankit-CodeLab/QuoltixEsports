@@ -7,7 +7,7 @@ const CONFIG = {
   FACEBOOK: 'https://www.facebook.com/profile.php?id=61597127818728',
   UPI_ID: 'ankitkumarr2323-1@okaxis',                        // your business UPI ID for paid tournaments, e.g. quoltix@ybl
   UPI_NAME: 'Quoltix eSports',
-  TURNSTILE_SITEKEY: ''              // optional bot check – Cloudflare Turnstile site key (see SETUP.md)
+  TURNSTILE_SITEKEY: '0x4AAAAAAGnIHQqP_L4Gkw1q'              // optional bot check – Cloudflare Turnstile site key (see SETUP.md)
 };
 /* ======================================================== */
 
