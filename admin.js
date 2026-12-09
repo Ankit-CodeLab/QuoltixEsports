@@ -15,13 +15,11 @@
       p3Ign: 'Snipe' + i, p3Uid: '53' + (1000000 + i * 43), p4Ign: 'Rush' + i, p4Uid: '54' + (1000000 + i * 47),
       subIgn: '', subUid: '', utr: utr || '', status, timestamp: '2026-12-01 1' + (i % 10) + ':2' + i % 6
     });
-    const solo = (i, status, utr) => ({ ...mk('livik-1312', i, status, utr), teamName: 'Player' + (i + 1) + '_ex', captainName: 'Player' + (i + 1) + '_ex',
+    const solo = (tid, i, status, utr) => ({ ...mk(tid, i, status, utr), teamName: 'Player' + (i + 1) + '_ex', captainName: 'Player' + (i + 1) + '_ex',
       p1Ign: 'Player' + (i + 1) + '_ex', p2Ign: '', p2Uid: '', p3Ign: '', p3Uid: '', p4Ign: '', p4Uid: '' });
-    DEMO.registrations = [0, 1, 2, 3, 4].map(i => solo(i, 'registered', '4' + String(51234567890 + i * 1111)))
-      .concat([5, 6].map(i => solo(i, 'pending', '4' + String(51234567890 + i * 1111))))
-      .concat([0, 1, 2, 3, 4, 5].map(i => mk('erangel-demo', i, 'registered', '4' + String(31234567890 + i * 1111))))
-      .concat([6, 7].map(i => mk('erangel-demo', i, 'pending', '4' + String(31234567890 + i * 1111))))
-      .concat([mk('erangel-demo', 8, 'rejected', '400000000000'), mk('erangel-demo', 9, 'expired', '431234577999')]);
+    const duo = (i, status) => ({ ...mk('livik-duo', i, status, ''), p3Ign: '', p3Uid: '', p4Ign: '', p4Uid: '' });
+    DEMO.registrations = [0, 1, 2, 3, 4, 5].map(i => duo(i, 'registered'))
+      .concat([0, 1, 2, 3, 4].map(i => solo('livik-solo', i, 'registered', '')));
     DEMO.allPosts = DEMO.posts.map((p, i) => ({ ...p, id: 'demo' + i, approved: true, timestamp: '2026-11-30 2' + i + ':10' }))
       .concat([{ id: 'demo9', type: 'player', name: 'Zed_OP', roles: 'IGL', level: 'Crown', timing: '7–10 PM', language: 'Hindi',
         device: 'Poco F5', instagram: 'zed.op', message: 'Calm IGL, 2 years scrims experience. Looking for a regular squad.', approved: false, timestamp: '2026-12-01 16:40' }]);
@@ -167,8 +165,8 @@
     const today = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
     const v = t ? { ...t, matchCount: t.matches, prize1: t.prizes[0], prize2: t.prizes[1], prize3: t.prizes[2], cDate: (t.regCloses || '').slice(0, 10), cTime: (t.regCloses || '').slice(11, 16) }
       : { id: '', name: '', map: 'Livik', mode: 'Squad', perspective: 'TPP', date: today, time: '17:00', cDate: today, cTime: '15:00',
-          slots: 13, matchCount: 1, entryFee: 0, prize1: 150, prize2: 100, prize3: 50, note: '', status: 'open' };
-    ['id', 'name', 'map', 'mode', 'perspective', 'date', 'time', 'cDate', 'cTime', 'slots', 'matchCount', 'entryFee', 'prize1', 'prize2', 'prize3', 'note', 'status']
+          slots: 13, matchCount: 1, entryFee: 0, prize1: 150, prize2: 100, prize3: 50, note: '', channel: '', status: 'open' };
+    ['id', 'name', 'map', 'mode', 'perspective', 'date', 'time', 'cDate', 'cTime', 'slots', 'matchCount', 'entryFee', 'prize1', 'prize2', 'prize3', 'note', 'channel', 'status']
       .forEach(k => { if (tForm.elements[k]) tForm.elements[k].value = v[k] ?? ''; });
     updatePool();
     tDlg.showModal();
