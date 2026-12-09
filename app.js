@@ -1,11 +1,11 @@
 /* ================= CONFIG – edit these ================= */
 const CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbz9ikW-wDBPPug7arGglDc6hs2d4cBjjsk7l7UjobF9sBtRAmD-h0y0VFq2WHMqzvsH/exec',                       // paste your Apps Script Web app URL here (empty = demo mode)
+  API_URL: '',                       // paste your Apps Script Web app URL here (empty = demo mode)
   INSTAGRAM: 'quoltix.esports',
-  WHATSAPP_CHANNEL: 'https://whatsapp.com/channel/0029VbEFaiK30LKNLixfSv0n',              // e.g. https://whatsapp.com/channel/xxxx
+  WHATSAPP_CHANNEL: '',              // e.g. https://whatsapp.com/channel/xxxx
   YOUTUBE: 'https://www.youtube.com/@QuoltixEsports',
   FACEBOOK: 'https://www.facebook.com/profile.php?id=61597127818728',
-  UPI_ID: 'ankitkumarr2323-1@okaxis',                        // your business UPI ID for paid tournaments, e.g. quoltix@ybl
+  UPI_ID: '',                        // your business UPI ID for paid tournaments, e.g. quoltix@ybl
   UPI_NAME: 'Quoltix eSports',
   TURNSTILE_SITEKEY: ''              // optional bot check – Cloudflare Turnstile site key (see SETUP.md)
 };
@@ -13,15 +13,20 @@ const CONFIG = {
 
 const DEMO = {
   tournaments: [{
-    id: 'livik-1312', name: 'Livik Solo Showdown', map: 'Livik', mode: 'Solo', perspective: 'TPP',
-    date: '2026-12-13', time: '14:00', regCloses: '2026-12-13 13:00', entryFee: 20, prizePool: 600,
-    prizes: [200, 120, 80], slots: 48, matches: 1, status: 'open', filled: 7,
-    note: 'Room 1:45 PM · Most kills: 100 / 60 / 40 INR · Min 30 players, else full refund'
+    id: 'livik-duo', name: 'Livik Duo Showdown', map: 'Livik', mode: 'Duo', perspective: 'TPP',
+    date: '2026-12-12', time: '17:00', regCloses: '2026-12-12 16:00', entryFee: 0, prizePool: 300,
+    prizes: [150, 100, 50], slots: 24, matches: 1, status: 'open', filled: 6,
+    note: 'Room ID shared at 4:45 PM in the official group', channel: 'https://whatsapp.com/channel/demo'
   }, {
-    id: 'erangel-demo', name: 'Erangel Squad Clash (Example)', map: 'Erangel', mode: 'Squad', perspective: 'TPP',
-    date: '2026-12-12', time: '20:00', regCloses: '2026-12-11 22:00', entryFee: 50, prizePool: 500,
-    prizes: [250, 150, 100], slots: 25, matches: 3, status: 'open', filled: 9,
-    note: 'Example paid tournament – shows how entry fee payment works'
+    id: 'livik-solo', name: 'Livik Solo Showdown', map: 'Livik', mode: 'Solo', perspective: 'TPP',
+    date: '2026-12-12', time: '17:00', regCloses: '2026-12-12 16:00', entryFee: 0, prizePool: 300,
+    prizes: [150, 100, 50], slots: 48, matches: 1, status: 'open', filled: 5,
+    note: 'Room ID shared at 4:45 PM in the official group', channel: 'https://whatsapp.com/channel/demo'
+  }, {
+    id: 'livik-1312', name: 'Livik Solo Showdown (Paid)', map: 'Livik', mode: 'Solo', perspective: 'TPP',
+    date: '2026-12-13', time: '14:00', regCloses: '2026-12-13 13:00', entryFee: 20, prizePool: 400,
+    prizes: [200, 120, 80], slots: 48, matches: 1, status: 'hidden', filled: 0,
+    note: 'Most kills: 100 / 60 / 40 INR · Min 30 players, else full refund', channel: ''
   }],
   posts: [
     { type: 'player', name: 'ShadowX', roles: 'Assaulter, Fragger', level: 'Ace', timing: '8–11 PM', language: 'Hindi', device: 'iPhone 13 · 90 FPS', instagram: 'shadowx.bgmi', message: 'KD 3.2, looking for a serious squad for scrims and tournaments.' },
@@ -46,7 +51,8 @@ async function api(action, body) {
     await new Promise(r => setTimeout(r, body ? 1600 : 700));
     if (action === 'tournaments') return { ok: true, tournaments: DEMO.tournaments.filter(t => t.status !== 'hidden') };
     if (action === 'posts') return { ok: true, posts: DEMO.allPosts ? DEMO.allPosts.filter(p => p.approved) : DEMO.posts };
-    if (body?.action === 'register') { const t = DEMO.tournaments.find(x => x.id === body.tournamentId); t.filled++; if (DEMO.registrations) DEMO.registrations.push({ ...body, slot: t.filled, status: t.entryFee > 0 ? 'pending' : 'registered', timestamp: 'just now' }); return { ok: true, slot: t.filled, pending: t.entryFee > 0 }; }
+    if (body?.action === 'channel') return /^\d{6,}$/.test(body.uid || '') ? { ok: true, channel: 'https://whatsapp.com/channel/demo' } : { ok: false, error: 'No confirmed registration found for this WhatsApp number and UID. If you paid, your payment may still be pending verification.' };
+    if (body?.action === 'register') { const t = DEMO.tournaments.find(x => x.id === body.tournamentId); t.filled++; if (DEMO.registrations) DEMO.registrations.push({ ...body, slot: t.filled, status: t.entryFee > 0 ? 'pending' : 'registered', timestamp: 'just now' }); return { ok: true, slot: t.filled, pending: t.entryFee > 0, channel: t.entryFee > 0 ? '' : 'https://whatsapp.com/channel/demo' }; }
     return { ok: true };
   }
   const res = body
@@ -177,10 +183,12 @@ regForm.addEventListener('submit', async e => {
   if (err) { showErr('#regErr', err.msg); err.field && regForm[err.field]?.classList.add('bad'); return; }
   await submit(regForm, '#regErr', { action: 'register', ...f }, r => {
     $('#regDoneMsg').innerHTML = r.pending
-      ? `<b>${esc(f.teamName)}</b> – slot <b>#${r.slot}</b> is reserved for <b>${r.holdHours || 3} hours</b>. <span class="pending">Payment is pending verification</span>. Once we match your UTR, we'll confirm on ${curSolo ? 'your' : 'the captain\'s'} WhatsApp and add you to the match group.`
-      : `<b>${esc(f.teamName)}</b> is registered${r.slot ? ` – your slot number is <b>#${r.slot}</b>` : ''}. We'll add ${curSolo ? 'your' : 'the captain\'s'} WhatsApp to the match group before the match.`;
+      ? `<b>${esc(f.teamName)}</b> – slot <b>#${r.slot}</b> is reserved for <b>${r.holdHours || 3} hours</b>. <span class="pending">Payment is pending verification</span>. Once we match your UTR, come back here and tap <b>Already registered? Get the match channel link</b> (in Tournaments) to join the match channel.`
+      : `<b>${esc(f.teamName)}</b> is registered${r.slot ? ` – your slot number is <b>#${r.slot}</b>` : ''}. Join the match channel below – the Room ID is posted there before the match.`;
     regForm.hidden = true; $('#regDone').hidden = false;
     loadTournaments();
+    const ch = $('#regChan');
+    ch.hidden = !safeChan(r.channel); if (!ch.hidden) ch.href = r.channel;
   }, curSolo ? 'Registering you…' : 'Registering your team…');
 });
 
@@ -345,6 +353,26 @@ async function submit(form, errSel, body, onOk, text = 'Submitting…') {
   if (ts && ts.dataset.wid && window.turnstile) turnstile.reset(ts.dataset.wid); // each check works once
   btn.disabled = false; btn.textContent = txt;
 }
+
+const safeChan = u => /^https:\/\/(www\.)?whatsapp\.com\/|^https:\/\/chat\.whatsapp\.com\//.test(String(u || ''));
+const chDlg = $('#chDlg'), chForm = $('#chForm');
+$('#openChan').addEventListener('click', () => { chForm.reset(); chForm.hidden = false; $('#chDone').hidden = true; showErr('#chErr', ''); chDlg.showModal(); });
+chForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (chForm.dataset.sending) return;
+  const f = Object.fromEntries(new FormData(chForm));
+  const wa = f.captainWhatsApp.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+  if (!/^[6-9]\d{9}$/.test(wa)) return showErr('#chErr', 'Enter the 10-digit WhatsApp number you registered with.');
+  if (!/^\d{6,15}$/.test(f.uid.trim())) return showErr('#chErr', 'Enter a player UID (numbers only).');
+  chForm.dataset.sending = 1; showErr('#chErr', ''); busy('Checking…');
+  try {
+    const r = await api(null, { action: 'channel', captainWhatsApp: wa, uid: f.uid.trim() });
+    unbusy();
+    if (r.ok && safeChan(r.channel)) { $('#chLink').href = r.channel; chForm.hidden = true; $('#chDone').hidden = false; }
+    else showErr('#chErr', r.error || 'Something went wrong.');
+  } catch (err) { unbusy(); showErr('#chErr', 'Network problem. Check your internet and try again.'); }
+  delete chForm.dataset.sending;
+});
 
 document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
