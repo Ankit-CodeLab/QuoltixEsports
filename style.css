@@ -362,21 +362,66 @@ html.qx-anim .rv.in{opacity:1;transform:none}
 .more-btn{background:#fff;color:#111;border:2px solid #111;box-shadow:3px 3px 0 #111;font-weight:800;padding:11px 22px;border-radius:12px;cursor:pointer}
 .more-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
 
-/* find team: 2 cards per row on phones */
-@media (max-width:640px){
-  .p-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .pcard{padding:12px;gap:7px;box-shadow:3px 3px 0 var(--o1);min-width:0}
-  .ptype{font-size:9.5px;letter-spacing:.06em;padding:3px 7px}
-  .pcard h4{font-size:19px;overflow-wrap:anywhere}
-  .chip{font-size:11px;padding:3px 8px}
-  .meta{font-size:12px;gap:1px 6px}
-  .meta dd{overflow-wrap:anywhere}
-  .pcard p{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-  .ig{font-size:12px;padding:7px 9px;max-width:100%;overflow-wrap:anywhere}
-}
-
 /* match channel */
 .chan-link{margin-top:8px}
 .linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--o1,#FF6A00);text-decoration:underline;cursor:pointer}
 .ghost-dark{background:#fff;color:#111;border:2px solid #111;font-weight:800;padding:11px 22px;border-radius:12px;cursor:pointer;margin-top:10px}
 #regDone .btn.full,#chDone .btn.full{display:block;text-align:center;text-decoration:none}
+
+/* ---------- phones: menu, one-line buttons, compact tournament card, single-column Find Team ---------- */
+.menu-btn{display:none}
+@media (max-width:640px){
+  .top-in{position:relative}
+  .menu-btn{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:42px;height:42px;padding:0;
+    background:#fff;border:2px solid var(--ink);border-radius:10px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.14)}
+  .menu-btn i{display:block;width:20px;height:2.5px;border-radius:2px;background:var(--ink);transition:transform .2s,opacity .2s}
+  .menu-btn[aria-expanded="true"] i:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
+  .menu-btn[aria-expanded="true"] i:nth-child(2){opacity:0}
+  .menu-btn[aria-expanded="true"] i:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
+  .top nav{display:none;position:absolute;top:100%;left:0;right:0;
+    flex-direction:column;gap:0;background:#fff;border-bottom:2px solid var(--ink);padding:6px 20px 10px;
+    box-shadow:0 12px 24px rgba(0,0,0,.12)}
+  .top nav.open{display:flex;animation:qx-menu .18s ease-out both}
+  .top nav a{font-size:18px;padding:14px 2px;border-bottom:1px solid #eee}
+  .top nav a:last-child{border-bottom:0}
+  .top nav a:hover::after{display:none}
+
+  .hero-cta{flex-wrap:nowrap;gap:10px}
+  .hero-cta .btn{flex:1 1 0;min-width:0;white-space:nowrap;font-size:15px;padding:12px 6px}
+
+  /* compact tournament card */
+  .t-list{gap:18px}
+  .tcard{box-shadow:5px 5px 0 var(--o1)}
+  .t-main{padding:14px 16px 12px}
+  .t-status{font-size:11px;padding:4px 10px}
+  .tcard h3{font-size:26px;margin:8px 0 2px}
+  .t-sub{font-size:13px}
+  .t-prize{margin-top:10px;display:grid;grid-template-columns:auto 1fr;align-items:end;gap:0 12px}
+  .t-prize .k{grid-column:1/-1;font-size:12px}
+  .t-prize .amt{font-size:36px;text-shadow:2px 3px 0 var(--o1)}
+  .splits{margin-top:0;gap:6px;flex-wrap:nowrap;justify-content:flex-end}
+  .split{min-width:0;flex:1;padding:5px 3px;border-radius:8px}
+  .split .k{font-size:9px;letter-spacing:.04em}
+  .split b{font-size:16px}
+  .t-side{padding:12px 16px 14px;gap:10px}
+  .facts{gap:8px}
+  .fact{padding:6px 10px}
+  .fact .k{font-size:10px}
+  .fact b{font-size:17px}
+  .fact small{display:none}
+  .slots .row{font-size:13px}
+  .slots .bar{height:8px;margin-top:6px}
+  .countdown{font-size:13px}
+  .t-note{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tcard .btn.full{font-size:16px;padding:11px 16px}
+
+  /* Find Team: one card per row */
+  .p-list{grid-template-columns:1fr;gap:14px}
+  .pcard{padding:16px;gap:9px;box-shadow:4px 4px 0 var(--o1);min-width:0}
+  .pcard h4{font-size:24px;overflow-wrap:anywhere}
+  .meta dd{overflow-wrap:anywhere}
+  .pcard p{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+  .ig{max-width:100%;overflow-wrap:anywhere}
+}
+@keyframes qx-menu{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.top nav.open{animation:none}}
