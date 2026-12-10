@@ -10,7 +10,6 @@ const CONFIG = {
   TURNSTILE_SITEKEY: '0x4AAAAAAGnIHQqP_L4Gkw1q'              // optional bot check – Cloudflare Turnstile site key (see SETUP.md)
 };
 /* ======================================================== */
-
 const DEMO = {
   tournaments: [{
     id: 'livik-duo', name: 'Livik Duo Showdown', map: 'Livik', mode: 'Duo', perspective: 'TPP',
@@ -353,6 +352,15 @@ async function submit(form, errSel, body, onOk, text = 'Submitting…') {
   if (ts && ts.dataset.wid && window.turnstile) turnstile.reset(ts.dataset.wid); // each check works once
   btn.disabled = false; btn.textContent = txt;
 }
+
+// phone menu (hamburger)
+const menuBtn = $('#menuBtn'), mainNav = $('#mainNav');
+const setMenu = on => { mainNav.classList.toggle('open', on); menuBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); menuBtn.setAttribute('aria-label', on ? 'Close menu' : 'Open menu'); };
+menuBtn.addEventListener('click', e => { e.stopPropagation(); setMenu(!mainNav.classList.contains('open')); });
+mainNav.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+document.addEventListener('click', e => { if (!e.target.closest('.top')) setMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+window.addEventListener('resize', () => { if (innerWidth > 640) setMenu(false); });
 
 const safeChan = u => /^https:\/\/(www\.)?whatsapp\.com\/|^https:\/\/chat\.whatsapp\.com\//.test(String(u || ''));
 const chDlg = $('#chDlg'), chForm = $('#chForm');
