@@ -89,7 +89,9 @@ function renderTournaments() {
     box.innerHTML = `<div class="empty">No tournaments right now. Follow <a href="https://instagram.com/${esc(CONFIG.INSTAGRAM)}" target="_blank" rel="noopener">@${esc(CONFIG.INSTAGRAM)}</a> for the next one.</div>`;
     return;
   }
-  box.innerHTML = tournaments.map(t => {
+  const isOpenT = t => { const c = t.regCloses ? toDate(...t.regCloses.split(' ')) : toDate(t.date, t.time); return t.status === 'open' && t.filled < t.slots && new Date() < c; };
+  const sorted = tournaments.map((t, i) => ({ t, i })).sort((a, b) => (isOpenT(b.t) - isOpenT(a.t)) || (a.i - b.i)).map(x => x.t);
+  box.innerHTML = sorted.map(t => {
     const start = toDate(t.date, t.time);
     const closes = t.regCloses ? toDate(...t.regCloses.split(' ')) : start;
     const full = t.filled >= t.slots;
