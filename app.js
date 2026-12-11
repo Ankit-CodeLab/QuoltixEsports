@@ -96,7 +96,7 @@ function renderTournaments() {
     const open = t.status === 'open' && !full && new Date() < closes;
     const pct = Math.min(100, Math.round((t.filled / (t.slots || 1)) * 100));
     const label = open ? 'REGISTRATION OPEN' : full ? 'SLOTS FULL' : 'REGISTRATION CLOSED';
-    const place = ['WINNER', '2ND PLACE', '3RD PLACE'];
+    const place = ['WINNER', '2ND PLACE', '3RD PLACE', '4TH PLACE'];
     return `
     <article class="tcard">
       <div class="t-main">
