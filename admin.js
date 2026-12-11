@@ -47,8 +47,8 @@
         posts: DEMO.allPosts.map((p, i) => ({ ...p, row: i + 2 })).reverse() };
     }
     if (op === 'saveTournament') {
-      const t = x.t, p = [t.prize1, t.prize2, t.prize3].map(v => Math.max(0, Number(v) || 0));
-      const rec = { ...t, entryFee: Number(t.entryFee) || 0, prizes: p, prizePool: p[0] + p[1] + p[2], slots: Number(t.slots), matches: Number(t.matches) || 1 };
+      const t = x.t, p = [t.prize1, t.prize2, t.prize3, t.prize4].map(v => Math.max(0, Number(v) || 0));
+      const rec = { ...t, entryFee: Number(t.entryFee) || 0, prizes: p, prizePool: p[0] + p[1] + p[2] + p[3], slots: Number(t.slots), matches: Number(t.matches) || 1 };
       const i = DEMO.allTournaments.findIndex(a => a.id === t.id);
       if (i >= 0) DEMO.allTournaments[i] = { ...DEMO.allTournaments[i], ...rec };
       else { rec.id = t.map.toLowerCase() + '-' + t.date.slice(8, 10) + t.date.slice(5, 7) + '-' + Date.now() % 1000; rec.filled = 0; DEMO.allTournaments.push(rec); }
@@ -163,16 +163,16 @@
     tForm.reset(); $('#tErr').textContent = '';
     $('#tDlgTitle').textContent = t ? 'Edit tournament' : 'New tournament';
     const today = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-    const v = t ? { ...t, matchCount: t.matches, prize1: t.prizes[0], prize2: t.prizes[1], prize3: t.prizes[2], cDate: (t.regCloses || '').slice(0, 10), cTime: (t.regCloses || '').slice(11, 16) }
+    const v = t ? { ...t, matchCount: t.matches, prize1: t.prizes[0], prize2: t.prizes[1], prize3: t.prizes[2], prize4: t.prizes[3], cDate: (t.regCloses || '').slice(0, 10), cTime: (t.regCloses || '').slice(11, 16) }
       : { id: '', name: '', map: 'Livik', mode: 'Squad', perspective: 'TPP', date: today, time: '17:00', cDate: today, cTime: '15:00',
-          slots: 13, matchCount: 1, entryFee: 0, prize1: 150, prize2: 100, prize3: 50, note: '', channel: '', status: 'open' };
-    ['id', 'name', 'map', 'mode', 'perspective', 'date', 'time', 'cDate', 'cTime', 'slots', 'matchCount', 'entryFee', 'prize1', 'prize2', 'prize3', 'note', 'channel', 'status']
+          slots: 13, matchCount: 1, entryFee: 0, prize1: 150, prize2: 100, prize3: 50, prize4: 0, note: '', channel: '', status: 'open' };
+    ['id', 'name', 'map', 'mode', 'perspective', 'date', 'time', 'cDate', 'cTime', 'slots', 'matchCount', 'entryFee', 'prize1', 'prize2', 'prize3', 'prize4', 'note', 'channel', 'status']
       .forEach(k => { if (tForm.elements[k]) tForm.elements[k].value = v[k] ?? ''; });
     updatePool();
     tDlg.showModal();
   }
   function updatePool() {
-    const s = ['prize1', 'prize2', 'prize3'].reduce((a, k) => a + (Number(tForm.elements[k].value) || 0), 0);
+    const s = ['prize1', 'prize2', 'prize3', 'prize4'].reduce((a, k) => a + (Number(tForm.elements[k].value) || 0), 0);
     $('#tfPool').textContent = inr(s);
   }
   tForm.addEventListener('input', e => { if (/^prize/.test(e.target.name)) updatePool(); });
@@ -270,7 +270,7 @@
     if (el.dataset.act === 'selT') { S.sel = el.value; render(); }
     if (el.dataset.act === 'statusT') {
       const t = S.data.tournaments.find(x => x.id === el.dataset.id);
-      await act(el, 'saveTournament', { t: { ...t, prize1: t.prizes[0], prize2: t.prizes[1], prize3: t.prizes[2], status: el.value } }, 'Status changed to ' + el.value + '.');
+      await act(el, 'saveTournament', { t: { ...t, prize1: t.prizes[0], prize2: t.prizes[1], prize3: t.prizes[2], prize4: t.prizes[3], status: el.value } }, 'Status changed to ' + el.value + '.');
     }
   });
 
