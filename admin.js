@@ -1,7 +1,7 @@
 /* ================= Quoltix admin panel (open the site at #admin) ================= */
 (() => {
   const view = $('#adminView'), body = $('#mgBody'), msg = $('#mgMsg');
-  const S = { key: '', data: null, tab: 'tournaments', sel: '', booted: false };
+  const S = { key: '', data: null, tab: 'tournaments', sel: '', booted: false, stats: null, statsDays: 7 };
   const MAPS_STATUS = ['open', 'closed', 'completed', 'hidden'];
 
   /* ---------- demo data (only when API_URL is empty) ---------- */
@@ -26,11 +26,29 @@
     DEMO.allTournaments = DEMO.tournaments;
   }
 
+  /* sample numbers so Insights can be previewed in demo mode */
+  function demoStats(days) {
+    const f = Math.max(1, days), dates = [];
+    for (let i = f - 1; i >= 0; i--) dates.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+    const daily = dates.map((d, i) => { const v = 30 + ((i * 37) % 41); return [d, v, Math.round(v * 0.8)]; });
+    const visits = daily.reduce((a, x) => a + x[1], 0);
+    const hours = Array.from({ length: 24 }, (_, h) => Math.round(visits / f * ([0, 1, 2, 3, 4, 5].includes(h) ? 0.01 : h > 17 && h < 23 ? 0.14 : 0.05)));
+    const pc = x => Math.round(visits * x);
+    return { ok: true, days, visits, visitors: pc(0.8), newVisitors: pc(0.55), avgSecs: 74, daily, hours, hasData: true, demo: true,
+      sources: [['instagram', pc(0.42)], ['ig_bio', pc(0.2)], ['whatsapp', pc(0.18)], ['direct', pc(0.12)], ['youtube', pc(0.05)], ['google', pc(0.03)]],
+      referrers: [['l.instagram.com', pc(0.5)], ['wa.me', pc(0.2)], ['youtube.com', pc(0.06)]],
+      devices: { p: pc(0.86), t: pc(0.03), d: pc(0.11) },
+      funnel: { 'view:tournaments': pc(0.82), 'view:find': pc(0.31), 'view:rules': pc(0.18), reg_open: pc(0.24), reg_start: pc(0.17), reg_try: pc(0.11), reg_ok: pc(0.08),
+        reg_err: pc(0.05), post_open: pc(0.06), post_ok: pc(0.02), chan_open: pc(0.05), chan_ok: pc(0.03), chan_join: pc(0.04), find_dm: pc(0.05), upi_copy: pc(0.01) },
+      actions: [['social:instagram', pc(0.06)], ['find_tab:player', pc(0.05)], ['social:youtube', pc(0.02)], ['find_more', pc(0.03)]],
+      tours: [['livik-duo', pc(0.15), pc(0.05)], ['livik-solo', pc(0.09), pc(0.03)]] };
+  }
+
   async function call(op, extra = {}) {
     if (DEMO_MODE) {
       await new Promise(r => setTimeout(r, 900));
       const r = demoCall(op, extra);
-      if (r.ok && op !== 'login' && op !== 'data') r.data = demoCall('data');
+      if (r.ok && !['login', 'data', 'stats'].includes(op)) r.data = demoCall('data');
       return r;
     }
     const r = await fetch(CONFIG.API_URL, { method: 'POST', body: JSON.stringify({ action: 'admin', key: S.key, op, ...extra }) });
@@ -57,6 +75,8 @@
     if (op === 'regStatus') { DEMO.registrations[x.row - 2].status = x.status; return { ok: true }; }
     if (op === 'postApprove') { DEMO.allPosts[x.row - 2].approved = x.approved; return { ok: true }; }
     if (op === 'postDelete') { DEMO.allPosts.splice(x.row - 2, 1); return { ok: true }; }
+    if (op === 'postSave') { Object.assign(DEMO.allPosts[x.row - 2], x.p, { instagram: String(x.p.instagram || '').replace(/^@/, '') }); return { ok: true }; }
+    if (op === 'stats') return demoStats(x.days || 7);
     return { ok: false, error: 'Unknown' };
   }
 
@@ -98,7 +118,7 @@
   });
 
   $('#mgLogout').addEventListener('click', () => {
-    S.key = ''; S.data = null; try { sessionStorage.removeItem('qx_admin'); } catch (e) {}
+    S.key = ''; S.data = null; S.stats = null; try { sessionStorage.removeItem('qx_admin'); } catch (e) {}
     showLogin();
   });
 
@@ -121,7 +141,7 @@
   }
 
   /* ---------- tabs ---------- */
-  document.querySelectorAll('.mg-tab').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); }));
+  document.querySelectorAll('.mg-tab').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); if (S.tab === 'insights' && !S.stats) loadStats(); }));
 
   function render() {
     const d = S.data;
@@ -130,7 +150,7 @@
     const unapproved = d.posts.filter(p => !p.approved).length;
     $('#cntPending').textContent = pend || '';
     $('#cntPosts').textContent = unapproved || '';
-    body.innerHTML = S.tab === 'tournaments' ? viewTournaments(d) : S.tab === 'regs' ? viewRegs(d) : viewPosts(d);
+    body.innerHTML = S.tab === 'tournaments' ? viewTournaments(d) : S.tab === 'regs' ? viewRegs(d) : S.tab === 'insights' ? viewInsights() : viewPosts(d);
   }
 
   /* ---------- tournaments ---------- */
@@ -251,7 +271,9 @@
         ${p.roles ? `<span>${esc(p.roles)}</span>` : ''}${p.level ? `<span>${esc(p.level)}</span>` : ''}
         <span>IG <b>@${esc(p.instagram)}</b></span><span>${esc(p.timestamp || '')}</span></div>
       ${p.message ? `<p style="font-size:14px;color:var(--sub)">${esc(p.message)}</p>` : ''}
+      ${/\d{10}/.test(String(p.message || '').replace(/[\s\-.]/g, '')) ? '<div class="mg-meta" style="color:#B54800"><b>This message may contain a phone number. Edit it before approving.</b></div>' : ''}
       <div class="mg-btns">
+        <button class="mini" data-act="editP" data-row="${p.row}" data-id="${esc(p.id)}">Edit</button>
         ${p.approved
           ? `<button class="mini" data-act="post" data-ap="0" data-row="${p.row}" data-id="${esc(p.id)}">Hide from site</button>`
           : `<button class="mini go" data-act="post" data-ap="1" data-row="${p.row}" data-id="${esc(p.id)}">✓ Approve</button>`}
@@ -264,10 +286,123 @@
       <div class="mg-list">${live.map(card).join('') || '<div class="empty">No live posts.</div>'}</div>`;
   }
 
+  /* ---------- insights (visit tracking) ---------- */
+  const FUNNEL = [['view:tournaments', 'Looked at Tournaments'], ['view:find', 'Looked at Find Team'], ['view:rules', 'Reached the Rules'],
+    ['reg_open', 'Tapped Register'], ['reg_start', 'Started filling the form'], ['reg_try', 'Pressed Submit'], ['reg_ok', 'Registered successfully'],
+    ['reg_err', 'Saw a form error'], ['upi_copy', 'Copied the UPI ID'], ['chan_open', 'Opened "Get the match channel link"'], ['chan_ok', 'Got the channel link'],
+    ['chan_join', 'Tapped "Join the match channel"'], ['post_open', 'Opened the Find Team post form'], ['post_ok', 'Sent a Find Team post'], ['find_dm', 'Tapped DM on a Find Team card']];
+  const mmss = n => n >= 60 ? Math.floor(n / 60) + 'm ' + (n % 60) + 's' : n + 's';
+  const share = (n, t) => t ? Math.round(n * 100 / t) + '%' : '0%';
+
+  async function loadStats() {
+    busy('Loading insights…');
+    try {
+      const r = await call('stats', { days: S.statsDays });
+      unbusy();
+      if (r.ok) { S.stats = r; render(); }
+      else { flash(r.error || 'Could not load insights.', true); if (r.auth) showLogin(r.error); }
+    } catch (e) { unbusy(); flash('Network error. Try again.', true); }
+  }
+
+  function listRows(rows, total) {
+    if (!rows.length) return '<div class="empty">Nothing yet.</div>';
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    return `<div class="ins-list">${rows.map(r => `<div class="ins-row"><span class="nm">${esc(r[2] || r[0])}</span>
+      <span class="tr"><i style="width:${Math.max(3, Math.round(r[1] * 100 / max))}%"></i></span>
+      <span class="n">${r[1]}<small>${total ? share(r[1], total) : ''}</small></span></div>`).join('')}</div>`;
+  }
+
+  function viewInsights() {
+    const t = S.stats;
+    const head = `<div class="mg-bar"><h3>INSIGHTS</h3><div class="mg-btns">
+        <select class="mg-sel" data-act="insDays" aria-label="Period" style="max-width:170px">
+          ${[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days']].map(([v, l]) => `<option value="${v}" ${v === S.statsDays ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <button class="mini" data-act="insRefresh">Refresh</button></div></div>`;
+    if (!t) return head + '<div class="empty">Loading…</div>';
+    if (!t.hasData) return head + `<div class="empty">No visits recorded for this period yet.<br>Tracking starts once <b>track.js</b> is on the site and the new script version is deployed. Your own visits are not counted.</div>`;
+    const f = t.funnel, v = t.visits;
+    const bars = t.days === 1 ? t.hours.map((n, h) => [String(h), n, h + ':00']) : t.daily.map(d => [d[0].slice(5), d[1], d[0]]);
+    const max = Math.max(1, ...bars.map(b => b[1])), few = bars.length <= 10;
+    const step = bars.length > 24 ? 5 : bars.length > 10 ? 3 : 1;
+    const chart = `<div class="ins-chart" role="img" aria-label="Visits chart">${bars.map((b, i) => `<div class="ins-col" title="${esc(b[2])}: ${b[1]} visits">
+        ${few || b[1] === max ? `<b>${b[1]}</b>` : ''}<i style="height:${Math.max(2, Math.round(b[1] * 100 / max * 0.78))}%"></i><span>${i % step === 0 ? esc(b[0]) : ''}</span></div>`).join('')}</div>`;
+    const funnel = FUNNEL.filter(([k]) => f[k] > 0 || ['reg_open', 'reg_ok'].includes(k)).map(([k, l]) => [k, f[k] || 0, l]);
+    const devNames = { p: 'Phone', t: 'Tablet', d: 'Computer' };
+    return head + `
+      ${t.demo ? '<p class="note">Demo numbers, for preview only.</p>' : ''}
+      <div class="stats" style="margin-bottom:6px">
+        <div class="stat"><b>${v}</b>Visits</div>
+        <div class="stat"><b>${t.visitors}</b>Visitors</div>
+        <div class="stat"><b>${t.newVisitors}</b>New visitors</div>
+        <div class="stat"><b>${mmss(t.avgSecs)}</b>Avg time on site</div>
+        <div class="stat"><b>${f.reg_ok || 0}</b>Registrations</div>
+      </div>
+      <div class="mg-sub">VISITS ${t.days === 1 ? 'BY HOUR' : 'PER DAY'}</div>${chart}
+      <div class="mg-sub">WHERE THEY COME FROM</div>${listRows(t.sources, v)}
+      <p class="note">Tip: use tagged links so each place shows by name, e.g. <span class="mono">?s=ig_bio</span> in your Instagram bio, <span class="mono">?s=wa_channel</span> in the channel, <span class="mono">?s=yt</span> on YouTube. Example: ${esc(location.origin + location.pathname)}?s=ig_bio</p>
+      <div class="mg-sub">WHAT VISITORS DO <small style="font:600 13px Inter;color:var(--sub)">(share of visits)</small></div>${listRows(funnel.map(x => [x[0], x[1], x[2]]), v)}
+      ${t.tours.length ? `<div class="mg-sub">BY TOURNAMENT</div><div class="ins-list">${t.tours.map(x => `<div class="ins-row" style="grid-template-columns:minmax(0,1.6fr) auto auto"><span class="nm">${esc(x[0])}</span><span class="n">${x[1]}<small>tapped Register</small></span><span class="n">${x[2]}<small>registered</small></span></div>`).join('')}</div>` : ''}
+      ${t.actions.length ? `<div class="mg-sub">OTHER TAPS</div>${listRows(t.actions, 0)}` : ''}
+      <div class="mg-sub">DEVICES</div>${listRows(['p', 't', 'd'].map(k => [k, t.devices[k] || 0, devNames[k]]).filter(x => x[1]), v)}`;
+  }
+
+  /* ---------- Find Team post editor (same fields and look as the public post form) ---------- */
+  const pDlg = $('#pDlg'), pForm = $('#pForm');
+  const ROLES = ['IGL', 'Assaulter', 'Fragger', 'Support', 'Sniper', 'Scout'];
+  const LANGS = ['Hindi', 'English', 'Tamil', 'Telugu', 'Bengali', 'Marathi', 'Kannada', 'Malayalam', 'Punjabi', 'Gujarati'];
+  const TIERS = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Crown', 'Ace', 'Ace Master', 'Ace Dominator', 'Conqueror'];
+  const TIMES = ['Morning (6 AM–12 PM)', 'Afternoon (12–5 PM)', 'Evening (5–9 PM)', 'Night (9 PM–12 AM)', 'Late night (after 12 AM)', 'Anytime'];
+  const csv = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
+  // a saved value that is not in the standard list is kept (shown as an extra option) so editing never loses it
+  const picks = (name, list, cur) => list.concat(cur.filter(c => !list.includes(c)))
+    .map(x => `<label><input type="checkbox" name="${name}" value="${esc(x)}" ${cur.includes(x) ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('');
+  const options = (ph, list, cur) => `<option value="">${ph}</option>` + list.concat(cur && !list.includes(cur) ? [cur] : [])
+    .map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  const syncNameLbl = () => { $('#pfNameLbl').textContent = pForm.elements.type.value === 'team' ? 'Team name' : 'Your IGN'; };
+
+  function openPostEditor(p) {
+    if (!p) return;
+    pForm.reset(); $('#pErr').textContent = '';
+    pForm.elements.row.value = p.row; pForm.elements.id.value = p.id;
+    pForm.elements.type.value = p.type === 'team' ? 'team' : 'player';
+    pForm.elements.name.value = p.name || '';
+    pForm.elements.instagram.value = String(p.instagram || '').replace(/^@/, '');
+    pForm.elements.device.value = p.device || '';
+    pForm.elements.message.value = p.message || '';
+    $('#pfRoles').innerHTML = picks('role', ROLES, csv(p.roles));
+    $('#pfLangs').innerHTML = picks('lang', LANGS, csv(p.language));
+    $('#pfLevel').innerHTML = options('Select tier', TIERS, p.level || '');
+    $('#pfTiming').innerHTML = options('Select timing', TIMES, p.timing || '');
+    syncNameLbl();
+    pDlg.showModal();
+  }
+  pForm.addEventListener('change', e => {
+    if (e.target.name === 'type') syncNameLbl();
+    if (e.target.name === 'lang' && pForm.querySelectorAll('input[name=lang]:checked').length > 3) { e.target.checked = false; $('#pErr').textContent = 'Pick up to 3 languages.'; }
+    else if (e.target.name === 'lang') $('#pErr').textContent = '';
+  });
+  pForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const fd = new FormData(pForm), f = Object.fromEntries(fd);
+    f.roles = fd.getAll('role').join(', '); f.language = fd.getAll('lang').join(', '); delete f.role; delete f.lang;
+    if (f.name.trim().length < 2) return $('#pErr').textContent = 'Enter an IGN / team name.';
+    if (!/^[A-Za-z0-9._]{1,30}$/.test(f.instagram.trim().replace(/^@/, ''))) return $('#pErr').textContent = 'Enter a valid Instagram ID.';
+    const row = Number(f.row), id = f.id; delete f.row; delete f.id;
+    const btn = pForm.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Saving…';
+    busy('Saving post…');
+    try {
+      const r = await call('postSave', { row, id, p: f });
+      if (r.ok) { if (r.data) { S.data = r.data; render(); } else await refresh(); unbusy(); pDlg.close(); flash('Post updated.'); }
+      else { unbusy(); $('#pErr').textContent = r.error || 'Something went wrong.'; if (r.auth) { pDlg.close(); showLogin(r.error); } }
+    } catch (err) { unbusy(); $('#pErr').textContent = 'Network error. Try again.'; }
+    btn.disabled = false; btn.textContent = 'Save post';
+  });
+
   /* ---------- actions ---------- */
   body.addEventListener('change', async e => {
     const el = e.target;
     if (el.dataset.act === 'selT') { S.sel = el.value; render(); }
+    if (el.dataset.act === 'insDays') { S.statsDays = Number(el.value) || 7; loadStats(); }
     if (el.dataset.act === 'statusT') {
       const t = S.data.tournaments.find(x => x.id === el.dataset.id);
       await act(el, 'saveTournament', { t: { ...t, prize1: t.prizes[0], prize2: t.prizes[1], prize3: t.prizes[2], prize4: t.prizes[3], status: el.value } }, 'Status changed to ' + el.value + '.');
@@ -284,6 +419,8 @@
     }
     const a = b.dataset.act, d = S.data;
     if (a === 'newT') return openEditor(null);
+    if (a === 'insRefresh') return loadStats();
+    if (a === 'editP') return openPostEditor(d.posts.find(x => x.row === Number(b.dataset.row)));
     if (a === 'editT') return openEditor(d.tournaments.find(t => t.id === b.dataset.id));
     if (a === 'openRegs') { S.sel = b.dataset.id; S.tab = 'regs'; return render(); }
     if (a === 'copy') return copy(b.dataset.text, b);
