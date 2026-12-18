@@ -148,6 +148,7 @@
         <button class="mg-tab on" data-tab="tournaments">Tournaments</button>
         <button class="mg-tab" data-tab="regs">Registrations <i id="cntPending"></i></button>
         <button class="mg-tab" data-tab="posts">Find Team <i id="cntPosts"></i></button>
+        <button class="mg-tab" data-tab="insights">Insights</button>
       </div>
       <p class="mg-msg" id="mgMsg" role="status"></p>
       <div id="mgBody"></div>
@@ -199,6 +200,34 @@
   </form>
 </dialog>
 
+<!-- FIND TEAM POST EDITOR (admin) – same layout as the public post form -->
+<dialog id="pDlg">
+  <form id="pForm" novalidate>
+    <div class="dlg-head">
+      <div><div class="k">ADMIN</div><h3>Edit post</h3></div>
+      <button type="button" class="x" data-close aria-label="Close">×</button>
+    </div>
+    <input type="hidden" name="row"><input type="hidden" name="id">
+    <div class="seg">
+      <label><input type="radio" name="type" value="player"><span>I'm a player looking for a team</span></label>
+      <label><input type="radio" name="type" value="team"><span>Our team needs a player</span></label>
+    </div>
+    <div class="grid2">
+      <label><span id="pfNameLbl">Your IGN</span><input name="name" maxlength="30" required></label>
+      <label>Instagram ID<input name="instagram" maxlength="31" placeholder="@yourid" required></label>
+      <div class="fld full"><span>Role(s) <em>(tap all that fit)</em></span><div class="pick" id="pfRoles"></div></div>
+      <label>Tier<select name="level" id="pfLevel"></select></label>
+      <label>Play timing<select name="timing" id="pfTiming"></select></label>
+      <div class="fld full"><span>Language <em>(up to 3)</em></span><div class="pick" id="pfLangs"></div></div>
+      <label>Device<input name="device" maxlength="30" placeholder="e.g. iPhone 13, 90 FPS"></label>
+    </div>
+    <label>Message<textarea name="message" maxlength="200" rows="3" placeholder="Short intro – experience, KD, what you're looking for"></textarea></label>
+    <p class="note">Whether the post is live or waiting is not changed here. Use Approve or Hide on the card.</p>
+    <p class="err" id="pErr" role="alert"></p>
+    <button class="btn grad full" type="submit">Save post</button>
+  </form>
+</dialog>
+
 <!-- REGISTER DIALOG -->
 <dialog id="regDlg">
   <form id="regForm" novalidate>
@@ -213,7 +242,7 @@
       <label class="squad-only">Captain name<input name="captainName" maxlength="40" required></label>
       <label><span id="waLbl">Captain WhatsApp</span><input name="captainWhatsApp" inputmode="numeric" maxlength="13" placeholder="10-digit number" required>
         <small>Private – only used by the organisers to verify your registration</small></label>
-      <label><span><span id="igLbl">Captain Instagram</span> <em>(optional)</em></span><input name="captainInstagram" maxlength="31" placeholder="@yourid"></label>
+      <label><span id="igLbl">Captain Instagram</span><input name="captainInstagram" maxlength="31" placeholder="@yourid" required></label>
     </div>
     <div class="players">
       <div class="ph"><span class="sq">Player</span><span id="ignHead">IGN</span><span>UID</span></div>
@@ -310,5 +339,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="app.js"></script>
 <script src="admin.js"></script>
+<script src="track.js" defer></script>
 </body>
 </html>
