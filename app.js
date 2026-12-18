@@ -217,7 +217,7 @@ function validateReg(f) {
     const wa = f.captainWhatsApp.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
     if (!/^[6-9]\d{9}$/.test(wa)) return { msg: 'Enter a valid 10-digit WhatsApp number.', field: 'captainWhatsApp' };
     const ig = f.captainInstagram.trim().replace(/^@/, '');
-    if (ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) return { msg: 'Instagram ID looks wrong.', field: 'captainInstagram' };
+    if (!/^[A-Za-z0-9._]{1,30}$/.test(ig)) return { msg: ig ? 'Instagram ID looks wrong.' : 'Enter your Instagram ID.', field: 'captainInstagram' };
     if (!f.agree) return { msg: 'Please accept the rules.' };
     return null;
   }
@@ -226,7 +226,7 @@ function validateReg(f) {
   const wa = f.captainWhatsApp.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
   if (!/^[6-9]\d{9}$/.test(wa)) return { msg: 'Enter a valid 10-digit WhatsApp number.', field: 'captainWhatsApp' };
   const ig = f.captainInstagram.trim().replace(/^@/, '');
-  if (ig && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) return { msg: 'Instagram ID looks wrong.', field: 'captainInstagram' };
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(ig)) return { msg: ig ? 'Instagram ID looks wrong.' : 'Enter the captain\'s Instagram ID.', field: 'captainInstagram' };
   const uids = [];
   for (let i = 1; i <= (curDuo ? 2 : 4); i++) {
     if (!f[`p${i}Ign`].trim()) return { msg: `Enter Player ${i}'s IGN.`, field: `p${i}Ign` };
