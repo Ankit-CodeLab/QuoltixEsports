@@ -65,8 +65,8 @@
         posts: DEMO.allPosts.map((p, i) => ({ ...p, row: i + 2 })).reverse() };
     }
     if (op === 'saveTournament') {
-      const t = x.t, p = [t.prize1, t.prize2, t.prize3, t.prize4].map(v => Math.max(0, Number(v) || 0));
-      const rec = { ...t, entryFee: Number(t.entryFee) || 0, prizes: p, prizePool: p[0] + p[1] + p[2] + p[3], slots: Number(t.slots), matches: Number(t.matches) || 1 };
+      const t = x.t, p = [t.prize1, t.prize2, t.prize3, t.prize4, t.prize5].map(v => Math.max(0, Number(v) || 0));
+      const rec = { ...t, entryFee: Number(t.entryFee) || 0, prizes: p, prizePool: p[0] + p[1] + p[2] + p[3] + p[4], slots: Number(t.slots), matches: Number(t.matches) || 1 };
       const i = DEMO.allTournaments.findIndex(a => a.id === t.id);
       if (i >= 0) DEMO.allTournaments[i] = { ...DEMO.allTournaments[i], ...rec };
       else { rec.id = t.map.toLowerCase() + '-' + t.date.slice(8, 10) + t.date.slice(5, 7) + '-' + Date.now() % 1000; rec.filled = 0; DEMO.allTournaments.push(rec); }
@@ -183,16 +183,16 @@
     tForm.reset(); $('#tErr').textContent = '';
     $('#tDlgTitle').textContent = t ? 'Edit tournament' : 'New tournament';
     const today = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-    const v = t ? { ...t, matchCount: t.matches, prize1: t.prizes[0], prize2: t.prizes[1], prize3: t.prizes[2], prize4: t.prizes[3], cDate: (t.regCloses || '').slice(0, 10), cTime: (t.regCloses || '').slice(11, 16) }
+    const v = t ? { ...t, matchCount: t.matches, prize1: t.prizes[0], prize2: t.prizes[1], prize3: t.prizes[2], prize4: t.prizes[3], prize5: t.prizes[4], cDate: (t.regCloses || '').slice(0, 10), cTime: (t.regCloses || '').slice(11, 16), oDate: (t.regOpens || '').slice(0, 10), oTime: (t.regOpens || '').slice(11, 16) }
       : { id: '', name: '', map: 'Livik', mode: 'Squad', perspective: 'TPP', date: today, time: '17:00', cDate: today, cTime: '15:00',
-          slots: 13, matchCount: 1, entryFee: 0, prize1: 150, prize2: 100, prize3: 50, prize4: 0, note: '', channel: '', status: 'open' };
-    ['id', 'name', 'map', 'mode', 'perspective', 'date', 'time', 'cDate', 'cTime', 'slots', 'matchCount', 'entryFee', 'prize1', 'prize2', 'prize3', 'prize4', 'note', 'channel', 'status']
+          slots: 13, matchCount: 1, entryFee: 0, prize1: 150, prize2: 100, prize3: 50, prize4: 0, prize5: 0, note: '', channel: '', status: 'open' };
+    ['id', 'name', 'map', 'mode', 'perspective', 'date', 'time', 'oDate', 'oTime', 'cDate', 'cTime', 'slots', 'matchCount', 'entryFee', 'prize1', 'prize2', 'prize3', 'prize4', 'prize5', 'note', 'channel', 'status']
       .forEach(k => { if (tForm.elements[k]) tForm.elements[k].value = v[k] ?? ''; });
     updatePool();
     tDlg.showModal();
   }
   function updatePool() {
-    const s = ['prize1', 'prize2', 'prize3', 'prize4'].reduce((a, k) => a + (Number(tForm.elements[k].value) || 0), 0);
+    const s = ['prize1', 'prize2', 'prize3', 'prize4', 'prize5'].reduce((a, k) => a + (Number(tForm.elements[k].value) || 0), 0);
     $('#tfPool').textContent = inr(s);
   }
   tForm.addEventListener('input', e => { if (/^prize/.test(e.target.name)) updatePool(); });
@@ -202,9 +202,11 @@
     if (!f.name.trim()) return $('#tErr').textContent = 'Enter a tournament name.';
     if (!f.date || !f.time) return $('#tErr').textContent = 'Choose the match date and time.';
     if (!f.cDate || !f.cTime) return $('#tErr').textContent = 'Choose when registration closes.';
+    if (!!f.oDate !== !!f.oTime) return $('#tErr').textContent = 'Fill both the opening date and time, or leave both empty.';
+    if (f.oDate && toDate(f.oDate, f.oTime) >= toDate(f.cDate, f.cTime)) return $('#tErr').textContent = 'Registration must open before it closes.';
     if (toDate(f.cDate, f.cTime) > toDate(f.date, f.time)) return $('#tErr').textContent = 'Registration must close before the match starts.';
     if ((Number(f.slots) || 0) < 2) return $('#tErr').textContent = 'Slots must be at least 2.';
-    f.regCloses = f.cDate + ' ' + f.cTime; f.matches = f.matchCount; delete f.cDate; delete f.cTime; delete f.matchCount;
+    f.regCloses = f.cDate + ' ' + f.cTime; f.regOpens = f.oDate ? f.oDate + ' ' + f.oTime : ''; f.matches = f.matchCount; delete f.cDate; delete f.cTime; delete f.oDate; delete f.oTime; delete f.matchCount;
     const btn = tForm.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Saving…';
     busy(f.id ? 'Updating tournament…' : 'Creating tournament…');
     try {
@@ -405,7 +407,7 @@
     if (el.dataset.act === 'insDays') { S.statsDays = Number(el.value) || 7; loadStats(); }
     if (el.dataset.act === 'statusT') {
       const t = S.data.tournaments.find(x => x.id === el.dataset.id);
-      await act(el, 'saveTournament', { t: { ...t, prize1: t.prizes[0], prize2: t.prizes[1], prize3: t.prizes[2], prize4: t.prizes[3], status: el.value } }, 'Status changed to ' + el.value + '.');
+      await act(el, 'saveTournament', { t: { ...t, prize1: t.prizes[0], prize2: t.prizes[1], prize3: t.prizes[2], prize4: t.prizes[3], prize5: t.prizes[4], status: el.value } }, 'Status changed to ' + el.value + '.');
     }
   });
 
