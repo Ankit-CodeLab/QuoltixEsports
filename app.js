@@ -10,17 +10,25 @@ const CONFIG = {
   TURNSTILE_SITEKEY: '0x4AAAAAAGnIHQqP_L4Gkw1q'              // optional bot check – Cloudflare Turnstile site key (see SETUP.md)
 };
 /* ======================================================== */
+/* demo only: the first card opens 1 day 4 hours from now so the locked state and countdown can be seen */
+const demoOpens = (() => { const d = new Date(Date.now() + 28 * 36e5), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; })();
+
 const DEMO = {
   tournaments: [{
+    id: 'erangel-2612', name: 'Erangel Duo Showdown', map: 'Erangel', mode: 'Duo', perspective: 'TPP',
+    date: '2026-12-26', time: '17:00', regOpens: demoOpens, regCloses: '2026-12-26 16:00', entryFee: 0, prizePool: 300,
+    prizes: [120, 80, 60, 40], slots: 50, matches: 1, status: 'open', filled: 14,
+    note: '5th place: free slot in next paid match', channel: 'https://whatsapp.com/channel/demo'
+  }, {
     id: 'livik-duo', name: 'Livik Duo Showdown', map: 'Livik', mode: 'Duo', perspective: 'TPP',
-    date: '2026-12-12', time: '17:00', regCloses: '2026-12-12 16:00', entryFee: 0, prizePool: 300,
-    prizes: [150, 100, 50], slots: 24, matches: 1, status: 'open', filled: 6,
-    note: 'Room ID shared at 4:45 PM in the official group', channel: 'https://whatsapp.com/channel/demo'
+    date: '2026-12-22', time: '18:00', regCloses: '2026-12-22 17:00', entryFee: 20, prizePool: 300,
+    prizes: [120, 80, 60, 40], slots: 24, matches: 1, status: 'open', filled: 6,
+    note: '5th place: free slot in next paid match', channel: 'https://whatsapp.com/channel/demo'
   }, {
     id: 'livik-solo', name: 'Livik Solo Showdown', map: 'Livik', mode: 'Solo', perspective: 'TPP',
-    date: '2026-12-12', time: '17:00', regCloses: '2026-12-12 16:00', entryFee: 0, prizePool: 300,
-    prizes: [150, 100, 50], slots: 48, matches: 1, status: 'open', filled: 5,
-    note: 'Room ID shared at 4:45 PM in the official group', channel: 'https://whatsapp.com/channel/demo'
+    date: '2026-12-24', time: '18:00', regCloses: '2026-12-24 17:00', entryFee: 10, prizePool: 300,
+    prizes: [120, 80, 60, 40], slots: 48, matches: 1, status: 'open', filled: 5,
+    note: '5th place: free slot in next paid match', channel: 'https://whatsapp.com/channel/demo'
   }, {
     id: 'livik-1312', name: 'Livik Solo Showdown (Paid)', map: 'Livik', mode: 'Solo', perspective: 'TPP',
     date: '2026-12-13', time: '14:00', regCloses: '2026-12-13 13:00', entryFee: 20, prizePool: 400,
@@ -89,20 +97,23 @@ function renderTournaments() {
     box.innerHTML = `<div class="empty">No tournaments right now. Follow <a href="https://instagram.com/${esc(CONFIG.INSTAGRAM)}" target="_blank" rel="noopener">@${esc(CONFIG.INSTAGRAM)}</a> for the next one.</div>`;
     return;
   }
-  const isOpenT = t => { const c = t.regCloses ? toDate(...t.regCloses.split(' ')) : toDate(t.date, t.time); return t.status === 'open' && t.filled < t.slots && new Date() < c; };
-  const sorted = tournaments.map((t, i) => ({ t, i })).sort((a, b) => (isOpenT(b.t) - isOpenT(a.t)) || (a.i - b.i)).map(x => x.t);
+  const isOpenT = t => { const c = t.regCloses ? toDate(...t.regCloses.split(' ')) : toDate(t.date, t.time); return t.status === 'open' && t.filled < t.slots && new Date() < c; };   // also true while registration is still locked (opens later)
+  const sorted = tournaments.map((t, i) => ({ t, i })).sort((a, b) => (isOpenT(b.t) - isOpenT(a.t)) || (a.i - b.i)).map(x => x.t);   // open ones first, full/closed below
   box.innerHTML = sorted.map(t => {
     const start = toDate(t.date, t.time);
     const closes = t.regCloses ? toDate(...t.regCloses.split(' ')) : start;
     const full = t.filled >= t.slots;
-    const open = t.status === 'open' && !full && new Date() < closes;
+    const opensAt = t.regOpens ? toDate(...t.regOpens.split(' ')) : null;
+    const live = t.status === 'open' && !full && new Date() < closes;      // not closed or full
+    const locked = live && opensAt && new Date() < opensAt;                 // registration opens later
+    const open = live && !locked;
     const pct = Math.min(100, Math.round((t.filled / (t.slots || 1)) * 100));
-    const label = open ? 'REGISTRATION OPEN' : full ? 'SLOTS FULL' : 'REGISTRATION CLOSED';
-    const place = ['WINNER', '2ND PLACE', '3RD PLACE', '4TH PLACE'];
+    const label = open ? 'REGISTRATION OPEN' : locked ? 'OPENS SOON' : full ? 'SLOTS FULL' : 'REGISTRATION CLOSED';
+    const place = ['WINNER', '2ND PLACE', '3RD PLACE', '4TH PLACE', '5TH PLACE'];
     return `
     <article class="tcard">
       <div class="t-main">
-        <span class="t-status ${open ? '' : 'closed'}">${label}</span>
+        <span class="t-status ${open ? '' : locked ? 'soon' : 'closed'}">${label}</span>
         <h3>${esc(t.name).toUpperCase()}</h3>
         <div class="t-sub">${esc(t.map)} · ${esc(t.mode)} ${esc(t.perspective)} · ${t.matches} match${t.matches > 1 ? 'es' : ''}</div>
         <div class="t-prize">
@@ -123,8 +134,10 @@ function renderTournaments() {
           <div class="bar"><i style="width:${pct}%"></i></div>
         </div>
         ${open ? `<div class="countdown" data-closes="${closes.getTime()}">Registration closes in <b>…</b></div>` : ''}
+        ${locked ? `<div class="t-opens">Registration opens on <b>${fmtDay(opensAt)}, ${fmtTime(opensAt)} IST</b></div>` : ''}
         ${t.note ? `<div class="t-note">ℹ️ ${esc(t.note)}</div>` : ''}
-        <button class="btn grad full" data-reg="${esc(t.id)}" ${open ? '' : 'disabled'}>${open ? (isSolo(t) ? 'Register Now' : isDuo(t) ? 'Register Duo' : 'Register Squad') : label}</button>
+        ${locked ? `<button class="btn full lockbtn" disabled data-opens="${opensAt.getTime()}">Opens in <b>…</b></button>`
+          : `<button class="btn grad full" data-reg="${esc(t.id)}" ${open ? '' : 'disabled'}>${open ? (isSolo(t) ? 'Register Now' : isDuo(t) ? 'Register Duo' : 'Register Squad') : label}</button>`}
       </div>
     </article>`;
   }).join('');
@@ -132,6 +145,12 @@ function renderTournaments() {
 }
 
 function tickCountdowns() {
+  document.querySelectorAll('.lockbtn').forEach(el => {            // locked cards: count down to the opening time
+    const ms = Number(el.dataset.opens) - Date.now();
+    if (ms <= 0) { renderTournaments(); return; }                  // time reached: redraw, the card turns open
+    const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
+    el.querySelector('b').textContent = (d ? d + 'd ' : '') + h + 'h ' + m + 'm' + (d ? '' : ' ' + s + 's');
+  });
   document.querySelectorAll('.countdown').forEach(el => {
     const ms = Number(el.dataset.closes) - Date.now();
     if (ms <= 0) { el.innerHTML = '<b>Registration closed</b>'; return; }
@@ -139,7 +158,7 @@ function tickCountdowns() {
     el.querySelector('b').textContent = (d ? d + 'd ' : '') + h + 'h ' + m + 'm';
   });
 }
-setInterval(tickCountdowns, 30000);
+setInterval(tickCountdowns, 1000);
 
 const isSolo = t => String(t.mode).toLowerCase() === 'solo';
 const isDuo = t => String(t.mode).toLowerCase() === 'duo';
@@ -152,6 +171,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-reg]');
   if (!b) return;
   const t = tournaments.find(x => x.id === b.dataset.reg);
+  if (t.regOpens && new Date() < toDate(...t.regOpens.split(' '))) return;   // locked: not open yet
   regForm.reset();
   regForm.hidden = false; $('#regDone').hidden = true; $('#regErr').textContent = '';
   regForm.tournamentId.value = t.id;
