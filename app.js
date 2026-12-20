@@ -10,6 +10,7 @@ const CONFIG = {
   TURNSTILE_SITEKEY: '0x4AAAAAAGnIHQqP_L4Gkw1q'              // optional bot check – Cloudflare Turnstile site key (see SETUP.md)
 };
 /* ======================================================== */
+
 /* demo only: the first card opens 1 day 4 hours from now so the locked state and countdown can be seen */
 const demoOpens = (() => { const d = new Date(Date.now() + 28 * 36e5), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; })();
 
@@ -109,6 +110,7 @@ function renderTournaments() {
     const open = live && !locked;
     const pct = Math.min(100, Math.round((t.filled / (t.slots || 1)) * 100));
     const label = open ? 'REGISTRATION OPEN' : locked ? 'OPENS SOON' : full ? 'SLOTS FULL' : 'REGISTRATION CLOSED';
+    const bonus = /^5th place/i.test(t.note || '') ? t.note.replace(/^5th place:?\s*/i, '') : '';   // note starting with "5th place" shows inside the prize card
     const place = ['WINNER', '2ND PLACE', '3RD PLACE', '4TH PLACE', '5TH PLACE'];
     return `
     <article class="tcard">
@@ -120,6 +122,7 @@ function renderTournaments() {
           <div class="k">PRIZE POOL</div>
           <div class="amt">${inr(t.prizePool)}</div>
           <div class="splits">${t.prizes.map((p, i) => p ? `<div class="split"><div class="k">${place[i]}</div><b>${inr(p)}</b></div>` : '').join('')}</div>
+          ${bonus ? `<div class="bonus"><b>5TH PLACE:</b> ${esc(bonus).toUpperCase()}</div>` : ''}
         </div>
       </div>
       <div class="t-side">
@@ -135,7 +138,7 @@ function renderTournaments() {
         </div>
         ${open ? `<div class="countdown" data-closes="${closes.getTime()}">Registration closes in <b>…</b></div>` : ''}
         ${locked ? `<div class="t-opens">Registration opens on <b>${fmtDay(opensAt)}, ${fmtTime(opensAt)} IST</b></div>` : ''}
-        ${t.note ? `<div class="t-note">ℹ️ ${esc(t.note)}</div>` : ''}
+        ${t.note && !bonus ? `<div class="t-note">ℹ️ ${esc(t.note)}</div>` : ''}
         ${locked ? `<button class="btn full lockbtn" disabled data-opens="${opensAt.getTime()}">Opens in <b>…</b></button>`
           : `<button class="btn grad full" data-reg="${esc(t.id)}" ${open ? '' : 'disabled'}>${open ? (isSolo(t) ? 'Register Now' : isDuo(t) ? 'Register Duo' : 'Register Squad') : label}</button>`}
       </div>
