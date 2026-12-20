@@ -59,7 +59,7 @@ async function api(action, body) {
     await new Promise(r => setTimeout(r, body ? 1600 : 700));
     if (action === 'tournaments') return { ok: true, tournaments: DEMO.tournaments.filter(t => t.status !== 'hidden') };
     if (action === 'posts') return { ok: true, posts: DEMO.allPosts ? DEMO.allPosts.filter(p => p.approved) : DEMO.posts };
-    if (body?.action === 'channel') return /^\d{6,}$/.test(body.uid || '') ? { ok: true, channel: 'https://whatsapp.com/channel/demo' } : { ok: false, error: 'No confirmed registration found for this WhatsApp number and UID. If you paid, your payment may still be pending verification.' };
+    if (body?.action === 'channel') return /^\d{6,}$/.test(body.uid || '') ? { ok: true, channel: 'https://whatsapp.com/channel/demo', channels: [{ name: 'Livik Duo Showdown', date: '2026-12-22', time: '18:00', url: 'https://whatsapp.com/channel/demo' }, { name: 'Livik Solo Showdown', date: '2026-12-24', time: '18:00', url: 'https://whatsapp.com/channel/demo2' }] } : { ok: false, error: 'No confirmed registration found for this WhatsApp number and UID. If you paid, your payment may still be pending verification.' };
     if (body?.action === 'register') { const t = DEMO.tournaments.find(x => x.id === body.tournamentId); t.filled++; if (DEMO.registrations) DEMO.registrations.push({ ...body, slot: t.filled, status: t.entryFee > 0 ? 'pending' : 'registered', timestamp: 'just now' }); return { ok: true, slot: t.filled, pending: t.entryFee > 0, channel: t.entryFee > 0 ? '' : 'https://whatsapp.com/channel/demo' }; }
     return { ok: true };
   }
@@ -401,7 +401,14 @@ chForm.addEventListener('submit', async e => {
   try {
     const r = await api(null, { action: 'channel', captainWhatsApp: wa, uid: f.uid.trim() });
     unbusy();
-    if (r.ok && safeChan(r.channel)) { $('#chLink').href = r.channel; chForm.hidden = true; $('#chDone').hidden = false; }
+    const list = (r.channels && r.channels.length ? r.channels : [{ name: r.tournament, url: r.channel }]).filter(c => safeChan(c.url));
+    if (r.ok && list.length) {
+      $('#chLinks').innerHTML = list.map(c => {                      // one button per registered match (e.g. 22 Dec and 24 Dec)
+        const when = c.date ? ' · ' + fmtDay(toDate(c.date, c.time || '00:00')) : '';
+        return `<a class="btn grad full" target="_blank" rel="noopener" href="${esc(c.url)}">${list.length > 1 ? 'Join ' + esc(String(c.name || 'match').replace(/\s*showdown$/i, '')) + esc(when) : 'Join the match channel'}</a>`;
+      }).join('');
+      chForm.hidden = true; $('#chDone').hidden = false;
+    }
     else showErr('#chErr', r.error || 'Something went wrong.');
   } catch (err) { unbusy(); showErr('#chErr', 'Network problem. Check your internet and try again.'); }
   delete chForm.dataset.sending;
