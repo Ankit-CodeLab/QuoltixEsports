@@ -173,6 +173,8 @@
     <div class="grid2">
       <label for="tf-date">Match date<input type="date" id="tf-date" name="date" required></label>
       <label for="tf-time">Match time<input type="time" id="tf-time" name="time" required></label>
+      <label for="tf-odate">Registration opens (date) <em>(optional)</em><input type="date" id="tf-odate" name="oDate"></label>
+      <label for="tf-otime">Registration opens (time) <em>(optional)</em><input type="time" id="tf-otime" name="oTime"></label>
       <label for="tf-cdate">Registration closes (date)<input type="date" id="tf-cdate" name="cDate" required></label>
       <label for="tf-ctime">Registration closes (time)<input type="time" id="tf-ctime" name="cTime" required></label>
     </div>
@@ -181,11 +183,12 @@
       <label for="tf-matches">Matches<input type="number" id="tf-matches" name="matchCount" min="1" max="20"></label>
       <label for="tf-fee">Entry fee (₹)<input type="number" id="tf-fee" name="entryFee" min="0" placeholder="0 = Free"></label>
     </div>
-    <div class="grid4">
+    <div class="grid5">
       <label for="tf-p1">Winner (₹)<input type="number" id="tf-p1" name="prize1" min="0"></label>
       <label for="tf-p2">2nd place (₹)<input type="number" id="tf-p2" name="prize2" min="0"></label>
       <label for="tf-p3">3rd place (₹)<input type="number" id="tf-p3" name="prize3" min="0"></label>
       <label for="tf-p4">4th place (₹) <em>(optional)</em><input type="number" id="tf-p4" name="prize4" min="0"></label>
+      <label for="tf-p5">5th place (₹) <em>(optional)</em><input type="number" id="tf-p5" name="prize5" min="0"></label>
     </div>
     <p class="note">Prize pool: <b id="tfPool">0 INR</b> (adds up automatically)</p>
     <label for="tf-note">Note for players <em>(optional)</em><input id="tf-note" name="note" maxlength="120" placeholder="Room ID shared at 4:45 PM in the official group"></label>
