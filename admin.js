@@ -62,7 +62,8 @@
       DEMO.allTournaments.forEach(t => t.filled = DEMO.registrations.filter(r => r.tournamentId === t.id && r.status !== 'rejected' && r.status !== 'expired').length);
       return { ok: true, tournaments: DEMO.allTournaments.slice().sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)),
         registrations: DEMO.registrations.map((r, i) => ({ ...r, row: i + 2 })),
-        posts: DEMO.allPosts.map((p, i) => ({ ...p, row: i + 2 })).reverse() };
+        posts: DEMO.allPosts.map((p, i) => ({ ...p, row: i + 2 })).reverse(),
+        freeSlots: (DEMO.freeSlots || []).slice().reverse() };
     }
     if (op === 'saveTournament') {
       const t = x.t, p = [t.prize1, t.prize2, t.prize3, t.prize4, t.prize5].map(v => Math.max(0, Number(v) || 0));
@@ -72,6 +73,12 @@
       else { rec.id = t.map.toLowerCase() + '-' + t.date.slice(8, 10) + t.date.slice(5, 7) + '-' + Date.now() % 1000; rec.filled = 0; DEMO.allTournaments.push(rec); }
       return { ok: true };
     }
+    if (op === 'slotCreate') {
+      const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let code = 'QX-'; for (let i = 0; i < 6; i++) code += A[Math.floor(Math.random() * A.length)];
+      (DEMO.freeSlots = DEMO.freeSlots || []).push({ code, note: String(x.note || '').slice(0, 40), status: 'unused', created: 'just now' });
+      return { ok: true, code };
+    }
+    if (op === 'slotCancel') { const f = (DEMO.freeSlots || []).find(a => a.code === x.code && a.status === 'unused'); if (!f) return { ok: false, error: 'Only an unused code can be cancelled.' }; f.status = 'cancelled'; return { ok: true }; }
     if (op === 'regStatus') { DEMO.registrations[x.row - 2].status = x.status; return { ok: true }; }
     if (op === 'postApprove') { DEMO.allPosts[x.row - 2].approved = x.approved; return { ok: true }; }
     if (op === 'postDelete') { DEMO.allPosts.splice(x.row - 2, 1); return { ok: true }; }
@@ -150,7 +157,7 @@
     const unapproved = d.posts.filter(p => !p.approved).length;
     $('#cntPending').textContent = pend || '';
     $('#cntPosts').textContent = unapproved || '';
-    body.innerHTML = S.tab === 'tournaments' ? viewTournaments(d) : S.tab === 'regs' ? viewRegs(d) : S.tab === 'insights' ? viewInsights() : viewPosts(d);
+    body.innerHTML = S.tab === 'tournaments' ? viewTournaments(d) : S.tab === 'regs' ? viewRegs(d) : S.tab === 'insights' ? viewInsights() : S.tab === 'free' ? viewFree(d) : viewPosts(d);
   }
 
   /* ---------- tournaments ---------- */
@@ -282,9 +289,9 @@
         <button class="mini no" data-act="delPost" data-row="${p.row}" data-id="${esc(p.id)}" data-confirm>Delete</button>
       </div></div>`;
     const wait = d.posts.filter(p => !p.approved), live = d.posts.filter(p => p.approved);
-    return `<div class="mg-sub">WAITING FOR APPROVAL (${wait.length})</div>
+    return `<div class="fs-sub">WAITING FOR APPROVAL (${wait.length})</div>
       <div class="mg-list">${wait.map(card).join('') || '<div class="empty">Nothing to approve.</div>'}</div>
-      <div class="mg-sub">LIVE ON SITE (${live.length})</div>
+      <div class="fs-sub">LIVE ON SITE (${live.length})</div>
       <div class="mg-list">${live.map(card).join('') || '<div class="empty">No live posts.</div>'}</div>`;
   }
 
@@ -314,6 +321,27 @@
       <span class="n">${r[1]}<small>${total ? share(r[1], total) : ''}</small></span></div>`).join('')}</div>`;
   }
 
+  /* ---------- free slot codes ---------- */
+  function viewFree(d) {
+    const list = d.freeSlots || [], unused = list.filter(x => x.status === 'unused').length;
+    const tn = id => (d.tournaments.find(t => t.id === id) || {}).name || '';
+    const badge = s => s === 'unused' ? '<span class="st registered">UNUSED</span>' : s === 'used' ? '<span class="st">USED</span>' : '<span class="st rejected">CANCELLED</span>';
+    return `<div class="mg-bar"><h3>FREE SLOTS</h3></div>
+      <div class="mg-card">
+        <p class="fs-sub">Give a winner a one-time code. They type it in the register form of any paid match instead of paying. It works once.</p>
+        <div class="fs-new"><input id="fsNote" maxlength="40" placeholder="Who is it for? e.g. Rahul" aria-label="Note">
+          <button class="btn grad sm" data-act="slotNew">Create code</button></div>
+        ${S.lastCode ? `<div class="fs-code"><span>New code</span><b class="mono">${esc(S.lastCode)}</b><button class="mini" data-act="copy" data-text="${esc(S.lastCode)}">Copy</button><small>Send it to the winner in a DM. Do not post it in a group.</small></div>` : ''}
+      </div>
+      <p class="fs-sub" style="margin:14px 4px 8px">${unused} unused · ${list.length} total</p>
+      ${list.length ? list.map(x => `<div class="mg-card fs-row">
+        <div><b class="mono">${esc(x.code)}</b> ${badge(x.status)}
+          <div class="fs-sub">${esc(x.note || 'No note')} · made ${esc(x.created || '')}</div>
+          ${x.status === 'used' ? `<div class="fs-sub">Used by <b>${esc(x.team || '')}</b>${x.tournamentId ? ' in ' + esc(tn(x.tournamentId)) : ''} · ${esc(x.usedAt || '')}</div>` : ''}</div>
+        <div class="fs-act">${x.status === 'unused' ? `<button class="mini" data-act="copy" data-text="${esc(x.code)}">Copy</button><button class="mini no" data-act="slotCancel" data-code="${esc(x.code)}" data-confirm>Cancel</button>` : ''}</div>
+      </div>`).join('') : '<div class="mg-card fs-sub">No codes yet.</div>'}`;
+  }
+
   function viewInsights() {
     const t = S.stats;
     const head = `<div class="mg-bar"><h3>INSIGHTS</h3><div class="mg-btns">
@@ -339,13 +367,13 @@
         <div class="stat"><b>${mmss(t.avgSecs)}</b>Avg time on site</div>
         <div class="stat"><b>${f.reg_ok || 0}</b>Registrations</div>
       </div>
-      <div class="mg-sub">VISITS ${t.days === 1 ? 'BY HOUR' : 'PER DAY'}</div>${chart}
-      <div class="mg-sub">WHERE THEY COME FROM</div>${listRows(t.sources, v)}
+      <div class="fs-sub">VISITS ${t.days === 1 ? 'BY HOUR' : 'PER DAY'}</div>${chart}
+      <div class="fs-sub">WHERE THEY COME FROM</div>${listRows(t.sources, v)}
       <p class="note">Tip: use tagged links so each place shows by name, e.g. <span class="mono">?s=ig_bio</span> in your Instagram bio, <span class="mono">?s=wa_channel</span> in the channel, <span class="mono">?s=yt</span> on YouTube. Example: ${esc(location.origin + location.pathname)}?s=ig_bio</p>
-      <div class="mg-sub">WHAT VISITORS DO <small style="font:600 13px Inter;color:var(--sub)">(share of visits)</small></div>${listRows(funnel.map(x => [x[0], x[1], x[2]]), v)}
-      ${t.tours.length ? `<div class="mg-sub">BY TOURNAMENT</div><div class="ins-list">${t.tours.map(x => `<div class="ins-row" style="grid-template-columns:minmax(0,1.6fr) auto auto"><span class="nm">${esc(x[0])}</span><span class="n">${x[1]}<small>tapped Register</small></span><span class="n">${x[2]}<small>registered</small></span></div>`).join('')}</div>` : ''}
-      ${t.actions.length ? `<div class="mg-sub">OTHER TAPS</div>${listRows(t.actions, 0)}` : ''}
-      <div class="mg-sub">DEVICES</div>${listRows(['p', 't', 'd'].map(k => [k, t.devices[k] || 0, devNames[k]]).filter(x => x[1]), v)}`;
+      <div class="fs-sub">WHAT VISITORS DO <small style="font:600 13px Inter;color:var(--sub)">(share of visits)</small></div>${listRows(funnel.map(x => [x[0], x[1], x[2]]), v)}
+      ${t.tours.length ? `<div class="fs-sub">BY TOURNAMENT</div><div class="ins-list">${t.tours.map(x => `<div class="ins-row" style="grid-template-columns:minmax(0,1.6fr) auto auto"><span class="nm">${esc(x[0])}</span><span class="n">${x[1]}<small>tapped Register</small></span><span class="n">${x[2]}<small>registered</small></span></div>`).join('')}</div>` : ''}
+      ${t.actions.length ? `<div class="fs-sub">OTHER TAPS</div>${listRows(t.actions, 0)}` : ''}
+      <div class="fs-sub">DEVICES</div>${listRows(['p', 't', 'd'].map(k => [k, t.devices[k] || 0, devNames[k]]).filter(x => x[1]), v)}`;
   }
 
   /* ---------- Find Team post editor (same fields and look as the public post form) ---------- */
@@ -422,6 +450,17 @@
     const a = b.dataset.act, d = S.data;
     if (a === 'newT') return openEditor(null);
     if (a === 'insRefresh') return loadStats();
+    if (a === 'slotNew') {
+      const note = ($('#fsNote').value || '').trim();
+      b.disabled = true; busy('Creating…');
+      return call('slotCreate', { note }).then(r => {
+        unbusy(); b.disabled = false;
+        if (!r.ok) return flash(r.error || 'Something went wrong.', true);
+        S.lastCode = r.code; if (r.data) { S.data = r.data; render(); } else refresh().then(render);
+        flash('Code created.');
+      }).catch(() => { unbusy(); b.disabled = false; flash('Network error. Try again.', true); });
+    }
+    if (a === 'slotCancel') return act(b, 'slotCancel', { code: b.dataset.code }, 'Code cancelled.');
     if (a === 'editP') return openPostEditor(d.posts.find(x => x.row === Number(b.dataset.row)));
     if (a === 'editT') return openEditor(d.tournaments.find(t => t.id === b.dataset.id));
     if (a === 'openRegs') { S.sel = b.dataset.id; S.tab = 'regs'; return render(); }
