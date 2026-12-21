@@ -15,6 +15,11 @@ const CONFIG = {
 const demoOpens = (() => { const d = new Date(Date.now() + 28 * 36e5), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; })();
 
 const DEMO = {
+  freeSlots: [
+    { code: 'QX-K7M3P9', note: 'Winner 5th place, 26 Dec', status: 'unused', created: '2026-12-21 17:20' },
+    { code: 'QX-H4W8T2', note: 'Rahul (5th, 19 Dec)', status: 'used', created: '2026-12-19 21:05', usedAt: '2026-12-20 10:12', tournamentId: 'livik-duo', team: 'Alpha Squad' },
+    { code: 'QX-D2N6R5', note: 'Sneha (5th, 12 Dec)', status: 'cancelled', created: '2026-12-12 20:40' }
+  ],
   tournaments: [{
     id: 'erangel-2612', name: 'Erangel Duo Showdown', map: 'Erangel', mode: 'Duo', perspective: 'TPP',
     date: '2026-12-26', time: '17:00', regOpens: demoOpens, regCloses: '2026-12-26 16:00', entryFee: 0, prizePool: 300,
@@ -60,6 +65,15 @@ async function api(action, body) {
     if (action === 'tournaments') return { ok: true, tournaments: DEMO.tournaments.filter(t => t.status !== 'hidden') };
     if (action === 'posts') return { ok: true, posts: DEMO.allPosts ? DEMO.allPosts.filter(p => p.approved) : DEMO.posts };
     if (body?.action === 'channel') return /^\d{6,}$/.test(body.uid || '') ? { ok: true, channel: 'https://whatsapp.com/channel/demo', channels: [{ name: 'Livik Duo Showdown', date: '2026-12-22', time: '18:00', url: 'https://whatsapp.com/channel/demo' }, { name: 'Livik Solo Showdown', date: '2026-12-24', time: '18:00', url: 'https://whatsapp.com/channel/demo2' }] } : { ok: false, error: 'No confirmed registration found for this WhatsApp number and UID. If you paid, your payment may still be pending verification.' };
+    if (body?.action === 'register' && body.freeCode) {                       // demo: free slot code instead of paying
+      const code = String(body.freeCode).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^QX/, 'QX-');
+      const fs = (DEMO.freeSlots || []).find(x => x.code === code && x.status === 'unused');
+      if (!fs) return { ok: false, error: 'This free slot code is not valid or has already been used.' };
+      const t = DEMO.tournaments.find(x => x.id === body.tournamentId); t.filled++;
+      Object.assign(fs, { status: 'used', usedAt: 'just now', team: body.teamName, tournamentId: t.id });
+      if (DEMO.registrations) DEMO.registrations.push({ ...body, utr: 'FREE-' + code, slot: t.filled, status: 'registered', timestamp: 'just now' });
+      return { ok: true, slot: t.filled, pending: false, free: true, channel: 'https://whatsapp.com/channel/demo' };
+    }
     if (body?.action === 'register') { const t = DEMO.tournaments.find(x => x.id === body.tournamentId); t.filled++; if (DEMO.registrations) DEMO.registrations.push({ ...body, slot: t.filled, status: t.entryFee > 0 ? 'pending' : 'registered', timestamp: 'just now' }); return { ok: true, slot: t.filled, pending: t.entryFee > 0, channel: t.entryFee > 0 ? '' : 'https://whatsapp.com/channel/demo' }; }
     return { ok: true };
   }
@@ -202,13 +216,17 @@ regForm.addEventListener('submit', async e => {
     f.p2Ign = f.p3Ign = f.p4Ign = f.p2Uid = f.p3Uid = f.p4Uid = f.subIgn = f.subUid = '';
   }
   if (curDuo) f.p3Ign = f.p4Ign = f.p3Uid = f.p4Uid = f.subIgn = f.subUid = '';   // duo: two players
-  const err = validateReg(f) || (currentFee && !/^\d{12}$/.test((f.utr || '').trim()) ? { msg: 'Enter the 12-digit UPI Transaction ID (UTR) after paying.', field: 'utr' } : null);
+  const useCode = !!currentFee && looksLikeCode(f.utr);
+  if (useCode) { f.freeCode = f.utr; f.utr = ''; } else delete f.freeCode;
+  const err = validateReg(f) || (useCode
+    ? (/^(QX)?[A-Z0-9]{6}$/.test((f.freeCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '')) ? null : { msg: 'Enter your free slot code (looks like QX-ABC234).', field: 'utr' })
+    : currentFee && !/^\d{12}$/.test((f.utr || '').trim()) ? { msg: 'Enter the 12-digit UPI Transaction ID (UTR) after paying.', field: 'utr' } : null);
   regForm.querySelectorAll('input.bad').forEach(i => i.classList.remove('bad'));
   if (err) { showErr('#regErr', err.msg); err.field && regForm[err.field]?.classList.add('bad'); return; }
   await submit(regForm, '#regErr', { action: 'register', ...f }, r => {
     $('#regDoneMsg').innerHTML = r.pending
       ? `<b>${esc(f.teamName)}</b> – slot <b>#${r.slot}</b> is reserved for <b>${r.holdHours || 3} hours</b>. <span class="pending">Payment is pending verification</span>. Once we match your UTR, come back here and tap <b>Already registered? Get the match channel link</b> (in Tournaments) to join the match channel.`
-      : `<b>${esc(f.teamName)}</b> is registered${r.slot ? ` – your slot number is <b>#${r.slot}</b>` : ''}. Join the match channel below – the Room ID is posted there before the match.`;
+      : `<b>${esc(f.teamName)}</b> is registered${r.free ? ' with your free slot code' : ''}${r.slot ? ` – your slot number is <b>#${r.slot}</b>` : ''}. Join the match channel below – the Room ID is posted there before the match.`;
     regForm.hidden = true; $('#regDone').hidden = false;
     loadTournaments();
     const ch = $('#regChan');
@@ -217,6 +235,7 @@ regForm.addEventListener('submit', async e => {
 });
 
 let currentFee = 0;
+const looksLikeCode = v => /[A-Za-z]/.test(String(v || ''));          // a UTR is only digits; a free slot code has letters (QX-…)
 function showPayment(t) {
   const upi = CONFIG.UPI_ID || 'yourname@bank';
   $('#payAmt').textContent = inr(t.entryFee) + (isSolo(t) ? ' / player' : ' / team');
