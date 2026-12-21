@@ -64,6 +64,14 @@ nav a:hover::after{content:'';position:absolute;left:0;right:0;bottom:-6px;heigh
 .t-status.soon{background:#FFF1DC;color:#C25A00}
 .bonus{margin-top:6px;text-align:center;font-weight:800;font-size:clamp(8.5px,2.75vw,13px);letter-spacing:.02em;line-height:1.2;white-space:nowrap;background:#FFF4E5;border-radius:10px;padding:7px 6px}
 .bonus b{color:var(--o1);font-weight:900}
+.fs-sub{font-size:14px;font-weight:600;color:var(--sub);margin:0}
+.fs-new{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.fs-new input{flex:1 1 200px;min-width:0}
+.fs-code{margin-top:14px;padding:12px;border:2px dashed var(--o1);border-radius:12px;background:#FFF6E8;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fs-code b{font-size:22px;letter-spacing:.12em}
+.fs-code small{flex-basis:100%;color:var(--sub)}
+.fs-row{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.fs-act{display:flex;gap:8px}
 .t-opens{text-align:center;font-size:clamp(10.5px,3.2vw,14px);white-space:nowrap;font-weight:600;color:var(--sub);background:#FFF6E8;border:2px dashed var(--o1);border-radius:10px;padding:8px 6px}
 .t-opens b{color:var(--ink)}
 .btn.lockbtn[disabled]{background:#FFF6E8;color:var(--ink);border:2px solid var(--ink);box-shadow:none;cursor:not-allowed}
