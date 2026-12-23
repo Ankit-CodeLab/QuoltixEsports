@@ -186,8 +186,11 @@
     text(ctx, 'WINNERS', 72, 453, { font: `400 54px ${ANTON}`, ls: 1, fill: GD });
     const ord = ['', '1ST', '2ND', '3RD', '4TH', '5TH'];
     let y = 482;
+    /* fewer winners -> bigger boxes: the list always fills the page down to the same bottom edge */
+    const GAP = 20, BOTTOM = 1286, FW = 180 / 136, weight = list.reduce((a, w) => a + (w.place === 1 ? FW : 1), 0) || 1;
+    const unit = (BOTTOM - y - GAP * Math.max(0, list.length - 1)) / weight, hOther = Math.min(205, unit), hFirst = Math.min(255, FW * unit);
     list.forEach(w => {
-      const first = w.place === 1, h = first ? 180 : 136, x = 72, wd = 936, cy = y + h / 2, k = first ? 1 : .85;
+      const first = w.place === 1, h = Math.round(first ? hFirst : hOther), x = 72, wd = 936, cy = y + h / 2, k = first ? Math.min(1.3, h / 180) : Math.min(1.05, .85 * h / 136);
       box(ctx, x, y, wd, h, first);
       text(ctx, ord[w.place] || w.place + 'TH', x + 32, mid(ctx, `400 ${Math.round(66 * k)}px ${ANTON}`, cy), { font: `400 ${Math.round(66 * k)}px ${ANTON}`, fill: first ? G2 : GD });
       const prize = (t.prizes || [])[w.place - 1] ? '\u20B9' + t.prizes[w.place - 1] : '';
@@ -203,7 +206,7 @@
         const f = `700 ${Math.round(26 * k)}px ${INTER}`, sz = fit(ctx, ln, s => `700 ${s}px ${INTER}`, Math.round(26 * k), 0, mw);
         text(ctx, ln, tx, nb + (lines.length === 2 ? 32 + i * 31 : 34) * k, { font: `700 ${sz}px ${INTER}`, fill: first ? '#D6D6D6' : '#444' });
       });
-      y += h + 20;
+      y += h + GAP;
     });
     return cv;
   }
