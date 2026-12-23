@@ -62,11 +62,17 @@ DEMO.results = [
   ['sanhok-2811', 1, 'Eternal Wrath', 11], ['sanhok-2811', 2, 'Team Zyrox', 7], ['sanhok-2811', 3, 'Unbeatable', 2]
 ].map(r => ({ tournamentId: r[0], place: r[1], teamName: r[2], finishes: r[3], player: '' }))
   .concat([{ tournamentId: 'livik-1912', place: 'MVP', teamName: 'Red Vipers', player: 'ViperKing', finishes: 6 }, { tournamentId: 'sanhok-2811', place: 'MVP', teamName: 'Eternal Wrath', player: 'rohanOKAYY', finishes: 8 }]);
+function demoPlayers(tid, team, mode) {          // demo only: real IGNs of the team if registered, else made-up ones
+  const r = (DEMO.registrations || []).find(x => x.tournamentId === tid && x.teamName === team);
+  if (r) return [1, 2, 3, 4].map(i => r['p' + i + 'Ign']).filter(Boolean);
+  const n = String(team).split(' ')[0].replace(/[^A-Za-z0-9]/g, '').slice(0, 8);
+  return (mode === 'Solo' ? ['Ace' + n] : mode === 'Duo' ? ['Ace' + n, 'Nox' + n] : ['Ace' + n, 'Nox' + n, 'Zed' + n, 'Kai' + n]);
+}
 function demoResults() {
   return DEMO.tournaments.filter(t => DEMO.results.some(y => y.tournamentId === t.id && y.place !== 'MVP')).map(t => {
     const mine = DEMO.results.filter(y => y.tournamentId === t.id), mv = mine.find(y => y.place === 'MVP');
     return { id: t.id, name: t.name, map: t.map, mode: t.mode, date: t.date, time: t.time, entryFee: t.entryFee, prizes: t.prizes, note: t.note,
-      winners: mine.filter(y => y.place !== 'MVP').map(y => ({ place: y.place, teamName: y.teamName, finishes: y.finishes })).sort((p, q) => p.place - q.place),
+      winners: mine.filter(y => y.place !== 'MVP').map(y => ({ place: y.place, teamName: y.teamName, players: demoPlayers(t.id, y.teamName, t.mode), finishes: y.finishes })).sort((p, q) => p.place - q.place),
       mvp: mv ? { player: mv.player, teamName: mv.teamName, finishes: mv.finishes } : null };
   }).sort((p, q) => (q.date + q.time).localeCompare(p.date + p.time));
 }
@@ -541,11 +547,11 @@ function resultCardHtml(t) {
   const fin = n => n === '' || n === null || n === undefined ? '' : n + (Number(n) === 1 ? ' finish' : ' finishes');
   const rows = (t.winners || []).map(w => {
     const prize = (t.prizes || [])[w.place - 1], free = !prize && w.place === 5 && /^5th place/i.test(t.note || '');
-    return `<div class="rc-row p${w.place}"><i>${ORD[w.place] || w.place + 'TH'}</i><span><b>${esc(w.teamName)}</b>${fin(w.finishes) ? `<small>${fin(w.finishes)}</small>` : ''}</span>${prize ? `<em>\u20B9${prize}</em>` : free ? '<em class="fs">FREE SLOT<small>NEXT PAID MATCH</small></em>' : ''}<button type="button" class="rc-rs" data-share="${esc(t.id)}" data-kind="team:${w.place}" aria-label="Share this team's poster" title="Share poster"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg></button></div>`;
+    return `<div class="rc-row p${w.place}"><i>${ORD[w.place] || w.place + 'TH'}</i><span><b>${esc(w.teamName)}</b>${(w.players || []).length ? `<small class="pl">${(w.players || []).map(esc).join(' / ')}</small>` : ''}${fin(w.finishes) ? `<small>${fin(w.finishes)}</small>` : ''}</span>${prize ? `<em>\u20B9${prize}</em>` : free ? '<em class="fs">FREE SLOT<small>NEXT PAID MATCH</small></em>' : ''}<button type="button" class="rc-rs" data-share="${esc(t.id)}" data-kind="team:${w.place}" aria-label="Share this team's poster" title="Share poster"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg></button></div>`;
   }).join('');
   RC[t.id] = t;
   const m = t.mvp ? `<div class="rc-row pm"><i>MVP</i><span><b>${esc(t.mvp.player)}</b><small>${esc(t.mvp.teamName)}</small></span>${fin(t.mvp.finishes) ? `<em class="mv">${t.mvp.finishes}<small>${Number(t.mvp.finishes) === 1 ? 'FINISH' : 'FINISHES'}</small></em>` : ''}<button type=\"button\" class=\"rc-rs\" data-share=\"${esc(t.id)}\" data-kind=\"mvp\" aria-label=\"Share the MVP poster\" title=\"Share poster\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5\"/></svg></button></div>` : '';
-  return `<article class="rc"><header><b>${esc(t.name)}</b><small>${fmtDay(d)} \u00B7 ${esc(t.mode)} \u00B7 <span class="r-chip ${t.entryFee > 0 ? 'paid' : 'free'}">${t.entryFee > 0 ? 'PAID' : 'FREE'}</span></small></header>${rows}${m}</article>`;
+  return `<article class="rc"><header><b>${esc(t.name)}</b><small>${fmtDay(d)} \u00B7 ${esc(t.mode)} \u00B7 <span class="r-chip ${t.entryFee > 0 ? 'paid' : 'free'}">${t.entryFee > 0 ? 'PAID' : 'FREE'}</span></small></header><div class="rc-list">${rows}${m}</div></article>`;
 }
 
 /* the 2 newest matches only: one small request, after the page has settled */
