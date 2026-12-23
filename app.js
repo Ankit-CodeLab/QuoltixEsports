@@ -26,6 +26,11 @@ const DEMO = {
     prizes: [120, 80, 60, 40], slots: 50, matches: 1, status: 'open', filled: 14,
     note: '5th place: free slot in next paid match', channel: 'https://whatsapp.com/channel/demo'
   }, {
+    id: 'livik-1912', name: 'Livik Solo Showdown', map: 'Livik', mode: 'Solo', perspective: 'TPP',
+    date: '2026-12-19', time: '18:00', regCloses: '2026-12-19 17:00', entryFee: 10, prizePool: 300,
+    prizes: [120, 80, 60, 40], slots: 48, matches: 1, status: 'closed', filled: 48,
+    note: '5th place: free slot in next paid match'
+  }, {
     id: 'livik-duo', name: 'Livik Duo Showdown', map: 'Livik', mode: 'Duo', perspective: 'TPP',
     date: '2026-12-22', time: '18:00', regCloses: '2026-12-22 17:00', entryFee: 20, prizePool: 300,
     prizes: [120, 80, 60, 40], slots: 24, matches: 1, status: 'open', filled: 6,
@@ -47,6 +52,25 @@ const DEMO = {
     { type: 'player', name: 'Ritu_Snipe', roles: 'Sniper, Support', level: 'Conqueror (S9)', timing: 'Evenings', language: 'English', device: 'OnePlus 11', instagram: 'ritu.snipes', message: 'Sniper with comms, open to any good team.' }
   ]
 };
+/* demo: finished matches with winners, for the Results page */
+DEMO.tournaments.push(
+  { id: 'erangel-1212', name: 'Erangel Solo Showdown', map: 'Erangel', mode: 'Solo', perspective: 'TPP', date: '2026-12-12', time: '17:00', regCloses: '2026-12-12 16:00', entryFee: 0, prizePool: 300, prizes: [120, 80, 60, 40], slots: 50, matches: 1, status: 'hidden', filled: 50, note: '' },
+  { id: 'sanhok-2811', name: 'Sanhok Squad Cup', map: 'Sanhok', mode: 'Squad', perspective: 'TPP', date: '2026-11-28', time: '19:00', regCloses: '2026-11-28 18:00', entryFee: 40, prizePool: 600, prizes: [300, 180, 120, 0], slots: 20, matches: 1, status: 'hidden', filled: 20, note: '' });
+DEMO.results = [
+  ['livik-1912', 1, 'Red Vipers', 6], ['livik-1912', 2, 'Alpha Squad', 4], ['livik-1912', 3, 'Night Owls', 3], ['livik-1912', 4, 'Zero Mercy', 1], ['livik-1912', 5, 'Ghost Rider', 0],
+  ['erangel-1212', 1, 'Storm Breakers', 9], ['erangel-1212', 2, 'Delta Force', 5], ['erangel-1212', 3, 'Lone Wolf', 4],
+  ['sanhok-2811', 1, 'Eternal Wrath', 11], ['sanhok-2811', 2, 'Team Zyrox', 7], ['sanhok-2811', 3, 'Unbeatable', 2]
+].map(r => ({ tournamentId: r[0], place: r[1], teamName: r[2], finishes: r[3], player: '' }))
+  .concat([{ tournamentId: 'livik-1912', place: 'MVP', teamName: 'Red Vipers', player: 'ViperKing', finishes: 6 }, { tournamentId: 'sanhok-2811', place: 'MVP', teamName: 'Eternal Wrath', player: 'rohanOKAYY', finishes: 8 }]);
+function demoResults() {
+  return DEMO.tournaments.filter(t => DEMO.results.some(y => y.tournamentId === t.id && y.place !== 'MVP')).map(t => {
+    const mine = DEMO.results.filter(y => y.tournamentId === t.id), mv = mine.find(y => y.place === 'MVP');
+    return { id: t.id, name: t.name, map: t.map, mode: t.mode, date: t.date, time: t.time, entryFee: t.entryFee, prizes: t.prizes, note: t.note,
+      winners: mine.filter(y => y.place !== 'MVP').map(y => ({ place: y.place, teamName: y.teamName, finishes: y.finishes })).sort((p, q) => p.place - q.place),
+      mvp: mv ? { player: mv.player, teamName: mv.teamName, finishes: mv.finishes } : null };
+  }).sort((p, q) => (q.date + q.time).localeCompare(p.date + p.time));
+}
+
 const DEMO_MODE = !CONFIG.API_URL;
 if (DEMO_MODE) ['Nova','Blitz','Raven','Zeno','Aryan','Kira'].forEach((n, i) => DEMO.posts.push({ type: i % 2 ? 'team' : 'player', name: n + '_ex', roles: 'Assaulter', level: 'Diamond', timing: 'Anytime', language: 'Hindi', device: '', instagram: n.toLowerCase() + '.ex', message: 'Example post (demo only).' }));
 
@@ -63,6 +87,11 @@ async function api(action, body) {
   if (DEMO_MODE) {
     await new Promise(r => setTimeout(r, body ? 1600 : 700));
     if (action === 'tournaments') return { ok: true, tournaments: DEMO.tournaments.filter(t => t.status !== 'hidden') };
+    if (action.startsWith('results')) {
+      const all = demoResults(), ym = (action.split('ym=')[1] || '');
+      return { ok: true, periods: [...new Set(all.map(t => t.date.slice(0, 7)))].sort().reverse(), results: ym ? all.filter(t => t.date.slice(0, 7) === ym) : [] };
+    }
+    if (action === 'latest') return { ok: true, results: demoResults().slice(0, 2) };
     if (action === 'posts') return { ok: true, posts: DEMO.allPosts ? DEMO.allPosts.filter(p => p.approved) : DEMO.posts };
     if (body?.action === 'channel') return /^\d{6,}$/.test(body.uid || '') ? { ok: true, channel: 'https://whatsapp.com/channel/demo', channels: [{ name: 'Livik Duo Showdown', date: '2026-12-22', time: '18:00', url: 'https://whatsapp.com/channel/demo' }, { name: 'Livik Solo Showdown', date: '2026-12-24', time: '18:00', url: 'https://whatsapp.com/channel/demo2' }] } : { ok: false, error: 'No confirmed registration found for this WhatsApp number and UID. If you paid, your payment may still be pending verification.' };
     if (body?.action === 'register' && body.freeCode) {                       // demo: free slot code instead of paying
@@ -479,3 +508,88 @@ loadPosts();
   const onScroll = () => top && top.classList.toggle('scrolled', scrollY > 10);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 })();
+
+
+/* ---------- results page (#results): results.js and the data load only when someone opens it ---------- */
+let resWas = false;
+function routeResults() {
+  const on = location.hash === '#results', view = $('#resultsView');
+  if (!view) return;
+  document.body.classList.toggle('res-mode', on);
+  view.hidden = !on;
+  if (on) {
+    resWas = true; window.scrollTo(0, 0);
+    if (window.QXResults) return window.QXResults.open();
+    const s = document.createElement('script'); s.src = 'results.js';
+    s.onload = () => window.QXResults && window.QXResults.open();
+    s.onerror = () => { $('#rList').innerHTML = '<div class="empty">Could not load results. Please refresh.</div>'; };
+    document.head.appendChild(s);
+  } else if (resWas) {
+    resWas = false;
+    requestAnimationFrame(() => { try { const el = location.hash.length > 1 && document.querySelector(location.hash); if (el) el.scrollIntoView(); else window.scrollTo(0, 0); } catch (e) {} });
+  }
+}
+window.addEventListener('hashchange', routeResults);
+setTimeout(routeResults, 0);
+
+
+/* ---------- result card (home "latest result" + Results page): same look as the result posters ---------- */
+const RC = {};
+function resultCardHtml(t) {
+  const ORD = ['', '1ST', '2ND', '3RD', '4TH', '5TH'], MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const d = toDate(t.date, t.time), when = d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
+  const fin = n => n === '' || n === null || n === undefined ? '' : n + (Number(n) === 1 ? ' finish' : ' finishes');
+  const rows = (t.winners || []).map(w => {
+    const prize = (t.prizes || [])[w.place - 1], free = !prize && w.place === 5 && /^5th place/i.test(t.note || '');
+    return `<div class="rc-row p${w.place}"><i>${ORD[w.place] || w.place + 'TH'}</i><span><b>${esc(w.teamName)}</b>${fin(w.finishes) ? `<small>${fin(w.finishes)}</small>` : ''}</span>${prize ? `<em>\u20B9${prize}</em>` : free ? '<em class="fs">FREE SLOT<small>NEXT PAID MATCH</small></em>' : ''}<button type="button" class="rc-rs" data-share="${esc(t.id)}" data-kind="team:${w.place}" aria-label="Share this team's poster" title="Share poster"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg></button></div>`;
+  }).join('');
+  RC[t.id] = t;
+  const m = t.mvp ? `<div class="rc-row pm"><i>MVP</i><span><b>${esc(t.mvp.player)}</b><small>${esc(t.mvp.teamName)}</small></span>${fin(t.mvp.finishes) ? `<em class="mv">${t.mvp.finishes}<small>${Number(t.mvp.finishes) === 1 ? 'FINISH' : 'FINISHES'}</small></em>` : ''}<button type=\"button\" class=\"rc-rs\" data-share=\"${esc(t.id)}\" data-kind=\"mvp\" aria-label=\"Share the MVP poster\" title=\"Share poster\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5\"/></svg></button></div>` : '';
+  return `<article class="rc"><header><b>${esc(t.name)}</b><small>${fmtDay(d)} \u00B7 ${esc(t.mode)} \u00B7 <span class="r-chip ${t.entryFee > 0 ? 'paid' : 'free'}">${t.entryFee > 0 ? 'PAID' : 'FREE'}</span></small></header>${rows}${m}</article>`;
+}
+
+/* the 2 newest matches only: one small request, after the page has settled */
+async function loadLatest() {
+  try {
+    const list = ((await api('latest')).results || []).slice(0, 2);
+    if (!list.length) return;
+    $('#latestBox').innerHTML = list.map(resultCardHtml).join(''); $('#latest').hidden = false;
+  } catch (e) {}
+}
+(window.requestIdleCallback ? window.requestIdleCallback(loadLatest, { timeout: 3000 }) : setTimeout(loadLatest, 2000));
+
+
+/* ---------- poster tool: loaded only when someone taps Share (or the admin opens a poster) ---------- */
+let posterLoad = null;
+function loadPoster() {
+  if (window.QXPoster) return Promise.resolve();
+  return posterLoad || (posterLoad = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'poster.js'; s.onload = res; s.onerror = () => { posterLoad = null; rej(new Error('poster')); }; document.head.appendChild(s);
+  }));
+}
+const shareDlg = $('#shareDlg'), shareBox = $('#shareBox');
+let shareCv = null, shareName = '';
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-share]');
+  if (!b || !shareDlg) return;
+  const t = RC[b.dataset.share], kind = b.dataset.kind;
+  if (!t) return;
+  shareCv = null; shareName = ''; $('#shareGo').hidden = true; $('#shareSave').disabled = true;
+  shareBox.innerHTML = '<p class="sr" style="margin:0">Making the poster…</p>'; shareDlg.showModal();
+  try {
+    await loadPoster();
+    const po = { logo: window.QX_POSTER_Q, helmet: window.QX_POSTER_HELMET };
+    shareCv = kind === 'mvp' ? await QXPoster.renderMvp(t, t.mvp, po) : /^team:/.test(kind) ? await QXPoster.renderTeam(t, t.winners.find(w => w.place === Number(kind.split(':')[1])) || {}, po) : await QXPoster.renderWinners(t, t.winners, po);
+    shareName = QXPoster.fileName(t, kind);
+    shareCv.className = 'poster-cv'; shareBox.innerHTML = ''; shareBox.appendChild(shareCv);
+    $('#shareSave').disabled = false; $('#shareGo').hidden = !(navigator.canShare && navigator.share);
+  } catch (err) { shareBox.innerHTML = '<p class="sr" style="margin:0">Could not make the poster. Please try again.</p>'; }
+});
+const shareBlob = () => new Promise(res => shareCv.toBlob(res, 'image/png'));
+$('#shareSave') && $('#shareSave').addEventListener('click', async () => {
+  if (!shareCv) return;
+  try { const url = URL.createObjectURL(await shareBlob()), a = document.createElement('a'); a.href = url; a.download = shareName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); } catch (err) {}
+});
+$('#shareGo') && $('#shareGo').addEventListener('click', async () => {
+  try { const f = new File([await shareBlob()], shareName, { type: 'image/png' }); if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Quoltix eSports result' }); } catch (err) {}
+});
