@@ -596,3 +596,24 @@ body.res-mode main{display:none}
 .rc-list .rc-row{flex:1 1 auto}.rc-list .rc-row.p1{flex-grow:1.3}
 .rc-list .rc-row:last-child{margin-bottom:5px}
 #rList,#latestBox{align-items:stretch}
+
+/* admin: Meta billing import */
+.mn-imp textarea{width:100%;min-height:110px;border:2px solid var(--ink);border-radius:12px;padding:10px;font:inherit;font-size:13px;resize:vertical;min-width:0}
+.mn-impl{display:grid;gap:0}
+
+/* policy pages */
+body.legal-mode main{display:none}
+.legal{max-width:780px}
+.lg-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.lg-tabs a{padding:9px 16px;border:2px solid var(--ink);border-radius:99px;font-weight:800;font-size:14px;background:#fff;color:var(--ink);text-decoration:none}
+.lg-tabs a.on{background:var(--ink);color:#fff}
+.legal h2{font-family:'Anton',sans-serif;font-weight:400;font-size:clamp(28px,6vw,40px);letter-spacing:.02em;margin:0 0 4px;line-height:1.1}
+.legal h3{font-family:'Anton',sans-serif;font-weight:400;font-size:20px;letter-spacing:.03em;margin:28px 0 8px}
+.legal p,.legal li{font-size:15px;line-height:1.65;color:#2b2b2b}
+.legal ul{margin:6px 0 0;padding-left:20px;display:grid;gap:6px}
+.legal a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.legal .lg-tabs a{text-decoration:none}
+.lg-date{font-size:13px!important;font-weight:700;color:var(--sub)!important;margin:0 0 16px}
+.foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-size:13px;font-weight:700}
+.foot-links a{color:#fff;opacity:.8;text-decoration:underline;text-underline-offset:2px}
+.foot-links a:hover{opacity:1}
