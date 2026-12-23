@@ -1,7 +1,7 @@
 /* ================= Quoltix admin panel (open the site at #admin) ================= */
 (() => {
   const view = $('#adminView'), body = $('#mgBody'), msg = $('#mgMsg');
-  const S = { key: '', data: null, tab: 'tournaments', sel: '', booted: false, stats: null, statsDays: 7 };
+  const S = { key: '', data: null, tab: 'tournaments', sel: '', booted: false, stats: null, statsDays: 7, draft: {} };
   const MAPS_STATUS = ['open', 'closed', 'completed', 'hidden'];
 
   /* ---------- demo data (only when API_URL is empty) ---------- */
@@ -86,6 +86,12 @@
       const keep = ((DEMO.results || []).find(y => y.tournamentId === x.tournamentId && y.teamName === x.teamName && y.place !== 'MVP') || {}).finishes;
       const R = (DEMO.results = (DEMO.results || []).filter(y => !(y.tournamentId === x.tournamentId && y.place !== 'MVP' && (y.teamName === x.teamName || (x.place && y.place === Number(x.place))))));
       if (Number(x.place)) R.push({ tournamentId: x.tournamentId, place: Number(x.place), teamName: x.teamName, finishes: keep === undefined ? '' : keep, player: '' });
+      return { ok: true };
+    }
+    if (op === 'resultsSave') {
+      const R = (DEMO.results = (DEMO.results || []).filter(y => y.tournamentId !== x.tournamentId));
+      (x.places || []).forEach(p => R.push({ tournamentId: x.tournamentId, place: Number(p.place), teamName: p.teamName, finishes: p.finishes === '' ? '' : Number(p.finishes), player: '' }));
+      if (x.mvp && x.mvp.player) R.push({ tournamentId: x.tournamentId, place: 'MVP', teamName: x.mvp.teamName, player: x.mvp.player, finishes: x.mvp.finishes === '' ? '' : Number(x.mvp.finishes) });
       return { ok: true };
     }
     if (op === 'resultFinishes') {
@@ -267,16 +273,20 @@
     const n = s => regs.filter(r => r.status === s).length;
     const gone = n('rejected') + n('expired');
     const ordinal = ['', '1st', '2nd', '3rd', '4th', '5th'], allRes = (d.results || []).filter(y => y.tournamentId === t.id), res = allRes.filter(y => y.place !== 'MVP'), mvp = allRes.find(y => y.place === 'MVP');
-    const placeOf = r => (res.find(y => y.teamName === r.teamName) || {}).place || 0, finOf = r => { const f = (res.find(y => y.teamName === r.teamName) || {}).finishes; return f === undefined || f === null ? '' : f; };
+    const dr = S.draft[t.id] || {}, dirty = !!S.draft[t.id];
+    const placeOf = r => dr.place && r.teamName in dr.place ? dr.place[r.teamName] : (res.find(y => y.teamName === r.teamName) || {}).place || 0,
+      finOf = r => { if (dr.fin && r.teamName in dr.fin) return dr.fin[r.teamName]; const f = (res.find(y => y.teamName === r.teamName) || {}).finishes; return f === undefined || f === null ? '' : f; };
     const plist = regs.filter(r => r.status === 'registered').flatMap(r => [1, 2, 3, 4].map(i => r['p' + i + 'Ign']).concat([r.subIgn]).filter(Boolean).map(ign => ({ team: r.teamName, ign })));
     const nPlaces = 5;
     const winners = res.slice().sort((p, q) => p.place - q.place);
-    const mvpForm = `<select class="mini-sel" id="mvpSel" style="width:auto;max-width:100%;padding:6px 8px;font-size:14px"><option value="">No MVP</option>${plist.map(p => `<option value="${esc(p.team + '\u0001' + p.ign)}" ${mvp && mvp.teamName === p.team && mvp.player === p.ign ? 'selected' : ''}>${esc(p.ign)} (${esc(p.team)})</option>`).join('')}</select>
-      <input type="number" id="mvpFin" min="0" max="99" inputmode="numeric" placeholder="Finishes" value="${mvp && mvp.finishes !== '' ? mvp.finishes : ''}" style="width:90px;padding:6px 8px;font-size:14px;border:2px solid #141414;border-radius:8px">
-      <button class="mini go" data-act="mvpSave">Save MVP</button>`;
-    const winBox = r0 => (winners.length || mvp) ? `<div class="mg-card win"><div class="mg-row"><h4>Winners</h4><span class="mg-btns" style="margin:0">${winners.length ? `<button class="mini" data-act="winPoster" data-id="${esc(t.id)}">Winners poster</button>` : ''}${mvp ? `<button class="mini" data-act="mvpPoster" data-id="${esc(t.id)}">MVP poster</button>` : ''}${winners.length ? '<button class="mini" data-act="copyWin">Copy winners</button>' : ''}</span></div>
-        ${winners.map(w => `<div class="win-row"><b>${ordinal[w.place]}</b><span>${esc(w.teamName)}</span>${(t.prizes || [])[w.place - 1] ? `<em>${rs(t.prizes[w.place - 1])}</em>` : w.place === 5 && /^5th place/i.test(t.note || '') ? '<em>free slot</em>' : ''}${w.finishes !== '' && w.finishes !== undefined ? `<small>${w.finishes} fin.</small>` : ''}</div>`).join('')}
-        <div class="mvp-box"><b>MVP</b>${mvpForm}</div></div>` : '';
+    const mvpSelV = dr.mvpSel !== undefined ? dr.mvpSel : mvp ? mvp.teamName + '\u0001' + mvp.player : '', mvpFinV = dr.mvpFin !== undefined ? dr.mvpFin : mvp && mvp.finishes !== '' ? mvp.finishes : '';
+    const mvpForm = `<select class="mini-sel" id="mvpSel" style="width:auto;max-width:100%;padding:6px 8px;font-size:14px"><option value="">No MVP</option>${plist.map(p => `<option value="${esc(p.team + '\u0001' + p.ign)}" ${mvpSelV === p.team + '\u0001' + p.ign ? 'selected' : ''}>${esc(p.ign)} (${esc(p.team)})</option>`).join('')}</select>
+      <input type="number" id="mvpFin" min="0" max="99" inputmode="numeric" placeholder="Finishes" value="${mvpFinV}" style="width:90px;padding:6px 8px;font-size:14px;border:2px solid #141414;border-radius:8px">
+      `;
+    const winBox = r0 => (regs.some(r => r.status === 'registered')) ? `<div class="mg-card win"><div class="mg-row"><h4>Winners</h4><span class="mg-btns" style="margin:0">${winners.length ? `<button class="mini" data-act="winPoster" data-id="${esc(t.id)}">Winners poster</button>` : ''}${mvp ? `<button class="mini" data-act="mvpPoster" data-id="${esc(t.id)}">MVP poster</button>` : ''}${winners.length ? '<button class="mini" data-act="copyWin">Copy winners</button>' : ''}</span></div>
+        ${winners.map(w => `<div class="win-row"><b>${ordinal[w.place]}</b><span>${esc(w.teamName)}</span>${(t.prizes || [])[w.place - 1] ? `<em>${rs(t.prizes[w.place - 1])}</em>` : w.place === 5 && /^5th place/i.test(t.note || '') ? '<em>free slot</em>' : ''}${w.finishes !== '' && w.finishes !== undefined ? `<small>${w.finishes} fin.</small>` : ''}</div>`).join('') || '<div class="mg-meta">Pick each team\'s result below, add finishes and the MVP, then press Save results.</div>'}
+        <div class="mvp-box"><b>MVP</b>${mvpForm}</div>
+        <div class="mg-btns" style="margin-top:10px;align-items:center"><button class="mini go" data-act="resSave" ${dirty ? '' : 'disabled'}>Save results</button><span class="mg-meta" id="resDirty" style="color:#B54800" ${dirty ? '' : 'hidden'}><b>Unsaved changes</b></span></div></div>` : '';
     const cards = regs.map(r => {
       const pl = placeOf(r), finIn = pl ? `<label class="sr res-lbl">Finishes <input type="number" min="0" max="99" inputmode="numeric" data-act="fin" data-team="${esc(r.teamName)}" value="${finOf(r)}" style="width:70px;padding:6px 8px;font-size:14px;border:2px solid #141414;border-radius:8px"></label>` : '', resSel = r.status === 'registered' ? `<label class="sr res-lbl">Result <select class="mini-sel" data-act="place" data-team="${esc(r.teamName)}" style="width:auto;padding:6px 8px;font-size:14px">
           <option value="0">Not placed</option>${ordinal.slice(1, nPlaces + 1).map((o, i) => `<option value="${i + 1}" ${pl === i + 1 ? 'selected' : ''}>${o} place</option>`).join('')}</select></label>` : '';
@@ -584,17 +594,36 @@
   });
 
   /* ---------- actions ---------- */
+  body.addEventListener('input', e => {              // finishes typed on a team card: keep it as a draft (no save, no reload)
+    const el = e.target;
+    const t = S.data.tournaments.find(x => x.id === S.sel) || S.data.tournaments[0], d = (S.draft[t.id] = S.draft[t.id] || {});
+    if (el.id === 'mvpFin') d.mvpFin = el.value;
+    else if (el.dataset.act === 'fin') (d.fin = d.fin || {})[el.dataset.team] = el.value;
+    else return;
+    markDirty();
+  });
+  function markDirty() {
+    const b = body.querySelector('[data-act="resSave"]'), l = $('#resDirty');
+    if (b) b.disabled = false; if (l) l.hidden = false;
+  }
   body.addEventListener('change', async e => {
     const el = e.target;
     if (el.dataset.act === 'selT') { S.sel = el.value; render(); }
     if (el.dataset.act === 'insDays') { S.statsDays = Number(el.value) || 7; loadStats(); }
-    if (el.dataset.act === 'place') {
-      const t = S.data.tournaments.find(x => x.id === S.sel) || S.data.tournaments[0];
-      await act(el, 'resultSet', { tournamentId: t.id, teamName: el.dataset.team, place: Number(el.value) }, Number(el.value) ? 'Result saved.' : 'Result cleared.');
+    if (el.dataset.act === 'place') {                // nothing is sent yet: the choice is kept on this page until "Save results"
+      const t = S.data.tournaments.find(x => x.id === S.sel) || S.data.tournaments[0], d = (S.draft[t.id] = S.draft[t.id] || {});
+      d.place = d.place || {}; d.fin = d.fin || {};
+      const v = Number(el.value), saved = (S.data.results || []).filter(y => y.tournamentId === t.id && y.place !== 'MVP');
+      const cur = tm => tm in d.place ? d.place[tm] : (saved.find(y => y.teamName === tm) || {}).place || 0;
+      const teams = S.data.registrations.filter(r => r.tournamentId === t.id && r.status === 'registered').map(r => r.teamName);
+      if (v) teams.forEach(tm => { if (tm !== el.dataset.team && cur(tm) === v) { d.place[tm] = 0; delete d.fin[tm]; } });   // a place belongs to one team
+      d.place[el.dataset.team] = v;
+      if (!v) delete d.fin[el.dataset.team];
+      render();
     }
-    if (el.dataset.act === 'fin') {
-      const t = S.data.tournaments.find(x => x.id === S.sel) || S.data.tournaments[0];
-      await act(el, 'resultFinishes', { tournamentId: t.id, teamName: el.dataset.team, finishes: el.value }, 'Finishes saved.');
+    if (el.id === 'mvpSel' || el.id === 'mvpFin') {
+      const t = S.data.tournaments.find(x => x.id === S.sel) || S.data.tournaments[0], d = (S.draft[t.id] = S.draft[t.id] || {});
+      d.mvpSel = $('#mvpSel').value; d.mvpFin = $('#mvpFin').value; markDirty();     // no re-draw here: it would swallow the click on "Save results"
     }
     if (el.dataset.act === 'statusT') {
       const t = S.data.tournaments.find(x => x.id === el.dataset.id);
@@ -639,9 +668,24 @@
     if (a === 'winPoster') return openPoster(d.tournaments.find(t => t.id === b.dataset.id), 'winners');
     if (a === 'teamPoster') return openPoster(d.tournaments.find(t => t.id === b.dataset.id), 'team:' + b.dataset.place);
     if (a === 'mvpPoster') return openPoster(d.tournaments.find(t => t.id === b.dataset.id), 'mvp');
-    if (a === 'mvpSave') {
-      const t = d.tournaments.find(x => x.id === S.sel) || d.tournaments[0], v = $('#mvpSel').value.split('\u0001');
-      return act(b, 'mvpSet', { tournamentId: t.id, teamName: v[0] || '', player: v[1] || '', finishes: $('#mvpFin').value }, v[1] ? 'MVP saved.' : 'MVP cleared.');
+    if (a === 'resSave') {
+      const t = d.tournaments.find(x => x.id === S.sel) || d.tournaments[0], dr = S.draft[t.id];
+      if (!dr) return;
+      const saved = (d.results || []).filter(y => y.tournamentId === t.id && y.place !== 'MVP');
+      const places = [];
+      d.registrations.filter(r => r.tournamentId === t.id && r.status === 'registered').forEach(r => {
+        const sv = saved.find(y => y.teamName === r.teamName) || {};
+        const pl = dr.place && r.teamName in dr.place ? dr.place[r.teamName] : sv.place || 0;
+        if (!pl) return;
+        const f = dr.fin && r.teamName in dr.fin ? dr.fin[r.teamName] : sv.finishes === undefined ? '' : sv.finishes;
+        places.push({ teamName: r.teamName, place: pl, finishes: f === null ? '' : f });
+      });
+      const mv = (d.results || []).find(y => y.tournamentId === t.id && y.place === 'MVP');
+      const sel = ($('#mvpSel') ? $('#mvpSel').value : mv ? mv.teamName + '\u0001' + mv.player : '').split('\u0001');
+      const keep = dr; delete S.draft[t.id];
+      const ok = await act(b, 'resultsSave', { tournamentId: t.id, places, mvp: { teamName: sel[0] || '', player: sel[1] || '', finishes: $('#mvpFin') ? $('#mvpFin').value : '' } }, 'Results saved.');
+      if (!ok) { S.draft[t.id] = keep; }
+      return;
     }
     if (a === 'editT') return openEditor(d.tournaments.find(t => t.id === b.dataset.id));
     if (a === 'openRegs') { S.sel = b.dataset.id; S.tab = 'regs'; return render(); }
@@ -685,9 +729,9 @@
     busy('Saving…');
     try {
       const r = await call(op, extra);
-      if (r.ok) { if (r.data) { S.data = r.data; render(); } else await refresh(); unbusy(); flash(okText); }
-      else { unbusy(); flash(r.error || 'Something went wrong.', true); if (r.auth) showLogin(r.error); el.disabled = false; }
-    } catch (e) { unbusy(); flash('Network error. Try again.', true); el.disabled = false; }
+      if (r.ok) { if (r.data) { S.data = r.data; render(); } else await refresh(); unbusy(); flash(okText); return true; }
+      else { unbusy(); flash(r.error || 'Something went wrong.', true); if (r.auth) showLogin(r.error); el.disabled = false; return false; }
+    } catch (e) { unbusy(); flash('Network error. Try again.', true); el.disabled = false; return false; }
   }
 
   async function copy(text, btn) {
