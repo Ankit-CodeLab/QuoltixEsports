@@ -13,7 +13,7 @@
 
   async function load() {
     if (loading) return; loading = true;
-    $('#rList').innerHTML = '<div class="empty">Loading results…</div>';
+    $('#rList').innerHTML = '<div class="r-load" role="status" aria-label="Loading results"><span class="spin"></span></div>';
     try {
       const r = await api('results&ym=' + F.year + '-' + pad(F.month));
       periods = r.periods || []; month = r.results || [];
