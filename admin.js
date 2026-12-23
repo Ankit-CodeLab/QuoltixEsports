@@ -24,6 +24,13 @@
       .concat([{ id: 'demo9', type: 'player', name: 'Zed_OP', roles: 'IGL', level: 'Crown', timing: '7–10 PM', language: 'Hindi',
         device: 'Poco F5', instagram: 'zed.op', message: 'Calm IGL, 2 years scrims experience. Looking for a regular squad.', approved: false, timestamp: '2026-12-01 16:40' }]);
     DEMO.allTournaments = DEMO.tournaments;
+    DEMO.ledger = [
+      { row: 2, created: 'd1', date: '2026-12-02', type: 'spend', category: 'Tools', amount: 899, note: 'Domain and editing tools', tournamentId: '' },
+      { row: 3, created: 'd2', date: '2026-12-12', type: 'spend', category: 'Prizes', amount: 300, note: 'Livik Duo 12 Dec prizes', tournamentId: '' },
+      { row: 4, created: 'd3', date: '2026-12-15', type: 'spend', category: 'Ads', amount: 500, note: 'Instagram boost', tournamentId: '' },
+      { row: 5, created: 'd4', date: '2026-12-19', type: 'spend', category: 'Prizes', amount: 400, note: 'Livik Duo 19 Dec prizes', tournamentId: '' },
+      { row: 6, created: 'd5', date: '2026-12-20', type: 'income', category: 'Sponsor', amount: 500, note: 'Local gaming cafe', tournamentId: '' }
+    ];
   }
 
   /* sample numbers so Insights can be previewed in demo mode */
@@ -63,6 +70,8 @@
       return { ok: true, tournaments: DEMO.allTournaments.slice().sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)),
         registrations: DEMO.registrations.map((r, i) => ({ ...r, row: i + 2 })),
         posts: DEMO.allPosts.map((p, i) => ({ ...p, row: i + 2 })).reverse(),
+        results: (DEMO.results || []).slice(),
+        ledger: (DEMO.ledger || []).slice().reverse(),
         freeSlots: (DEMO.freeSlots || []).slice().reverse() };
     }
     if (op === 'saveTournament') {
@@ -73,6 +82,29 @@
       else { rec.id = t.map.toLowerCase() + '-' + t.date.slice(8, 10) + t.date.slice(5, 7) + '-' + Date.now() % 1000; rec.filled = 0; DEMO.allTournaments.push(rec); }
       return { ok: true };
     }
+    if (op === 'resultSet') {
+      const keep = ((DEMO.results || []).find(y => y.tournamentId === x.tournamentId && y.teamName === x.teamName && y.place !== 'MVP') || {}).finishes;
+      const R = (DEMO.results = (DEMO.results || []).filter(y => !(y.tournamentId === x.tournamentId && y.place !== 'MVP' && (y.teamName === x.teamName || (x.place && y.place === Number(x.place))))));
+      if (Number(x.place)) R.push({ tournamentId: x.tournamentId, place: Number(x.place), teamName: x.teamName, finishes: keep === undefined ? '' : keep, player: '' });
+      return { ok: true };
+    }
+    if (op === 'resultFinishes') {
+      const r = (DEMO.results || []).find(y => y.tournamentId === x.tournamentId && y.teamName === x.teamName && y.place !== 'MVP');
+      if (!r) return { ok: false, error: 'Mark the place first.' };
+      r.finishes = x.finishes === '' ? '' : Number(x.finishes); return { ok: true };
+    }
+    if (op === 'mvpSet') {
+      DEMO.results = (DEMO.results || []).filter(y => !(y.tournamentId === x.tournamentId && y.place === 'MVP'));
+      if (x.player) DEMO.results.push({ tournamentId: x.tournamentId, place: 'MVP', teamName: x.teamName, player: x.player, finishes: x.finishes === '' ? '' : Number(x.finishes) });
+      return { ok: true };
+    }
+    if (op === 'ledgerAdd') {
+      const L = (DEMO.ledger = DEMO.ledger || []);
+      if (!(Number(x.amount) > 0)) return { ok: false, error: 'Enter an amount above 0.' };
+      L.push({ row: L.length + 2, created: 'demo' + Date.now(), date: x.date, type: x.type, category: x.category, amount: Number(x.amount), note: x.note || '', tournamentId: x.tournamentId || '' });
+      return { ok: true };
+    }
+    if (op === 'ledgerDel') { DEMO.ledger = (DEMO.ledger || []).filter(e => e.created !== x.created); return { ok: true }; }
     if (op === 'slotCreate') {
       const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let code = 'QX-'; for (let i = 0; i < 6; i++) code += A[Math.floor(Math.random() * A.length)];
       (DEMO.freeSlots = DEMO.freeSlots || []).push({ code, note: String(x.note || '').slice(0, 40), status: 'unused', created: 'just now' });
@@ -157,7 +189,7 @@
     const unapproved = d.posts.filter(p => !p.approved).length;
     $('#cntPending').textContent = pend || '';
     $('#cntPosts').textContent = unapproved || '';
-    body.innerHTML = S.tab === 'tournaments' ? viewTournaments(d) : S.tab === 'regs' ? viewRegs(d) : S.tab === 'insights' ? viewInsights() : S.tab === 'free' ? viewFree(d) : viewPosts(d);
+    body.innerHTML = S.tab === 'tournaments' ? viewTournaments(d) : S.tab === 'regs' ? viewRegs(d) : S.tab === 'insights' ? viewInsights() : S.tab === 'free' ? viewFree(d) : S.tab === 'money' ? viewMoney(d) : viewPosts(d);
   }
 
   /* ---------- tournaments ---------- */
@@ -174,6 +206,7 @@
         </div>
         <div class="mg-btns">
           <button class="mini" data-act="editT" data-id="${esc(t.id)}">Edit</button>
+          <button class="mini" data-act="posterT" data-id="${esc(t.id)}">Poster</button>
           <button class="mini" data-act="openRegs" data-id="${esc(t.id)}">Registrations →</button>
           <label class="sr" style="flex-direction:row;align-items:center;gap:6px">Status
             <select class="mini-sel" data-act="statusT" data-id="${esc(t.id)}" style="width:auto;padding:6px 8px;font-size:14px">
@@ -233,7 +266,20 @@
       .sort((a, b) => off(a) - off(b) || a.slot - b.slot);
     const n = s => regs.filter(r => r.status === s).length;
     const gone = n('rejected') + n('expired');
+    const ordinal = ['', '1st', '2nd', '3rd', '4th', '5th'], allRes = (d.results || []).filter(y => y.tournamentId === t.id), res = allRes.filter(y => y.place !== 'MVP'), mvp = allRes.find(y => y.place === 'MVP');
+    const placeOf = r => (res.find(y => y.teamName === r.teamName) || {}).place || 0, finOf = r => { const f = (res.find(y => y.teamName === r.teamName) || {}).finishes; return f === undefined || f === null ? '' : f; };
+    const plist = regs.filter(r => r.status === 'registered').flatMap(r => [1, 2, 3, 4].map(i => r['p' + i + 'Ign']).concat([r.subIgn]).filter(Boolean).map(ign => ({ team: r.teamName, ign })));
+    const nPlaces = 5;
+    const winners = res.slice().sort((p, q) => p.place - q.place);
+    const mvpForm = `<select class="mini-sel" id="mvpSel" style="width:auto;max-width:100%;padding:6px 8px;font-size:14px"><option value="">No MVP</option>${plist.map(p => `<option value="${esc(p.team + '\u0001' + p.ign)}" ${mvp && mvp.teamName === p.team && mvp.player === p.ign ? 'selected' : ''}>${esc(p.ign)} (${esc(p.team)})</option>`).join('')}</select>
+      <input type="number" id="mvpFin" min="0" max="99" inputmode="numeric" placeholder="Finishes" value="${mvp && mvp.finishes !== '' ? mvp.finishes : ''}" style="width:90px;padding:6px 8px;font-size:14px;border:2px solid #141414;border-radius:8px">
+      <button class="mini go" data-act="mvpSave">Save MVP</button>`;
+    const winBox = r0 => (winners.length || mvp) ? `<div class="mg-card win"><div class="mg-row"><h4>Winners</h4><span class="mg-btns" style="margin:0">${winners.length ? `<button class="mini" data-act="winPoster" data-id="${esc(t.id)}">Winners poster</button>` : ''}${mvp ? `<button class="mini" data-act="mvpPoster" data-id="${esc(t.id)}">MVP poster</button>` : ''}${winners.length ? '<button class="mini" data-act="copyWin">Copy winners</button>' : ''}</span></div>
+        ${winners.map(w => `<div class="win-row"><b>${ordinal[w.place]}</b><span>${esc(w.teamName)}</span>${(t.prizes || [])[w.place - 1] ? `<em>${rs(t.prizes[w.place - 1])}</em>` : w.place === 5 && /^5th place/i.test(t.note || '') ? '<em>free slot</em>' : ''}${w.finishes !== '' && w.finishes !== undefined ? `<small>${w.finishes} fin.</small>` : ''}</div>`).join('')}
+        <div class="mvp-box"><b>MVP</b>${mvpForm}</div></div>` : '';
     const cards = regs.map(r => {
+      const pl = placeOf(r), finIn = pl ? `<label class="sr res-lbl">Finishes <input type="number" min="0" max="99" inputmode="numeric" data-act="fin" data-team="${esc(r.teamName)}" value="${finOf(r)}" style="width:70px;padding:6px 8px;font-size:14px;border:2px solid #141414;border-radius:8px"></label>` : '', resSel = r.status === 'registered' ? `<label class="sr res-lbl">Result <select class="mini-sel" data-act="place" data-team="${esc(r.teamName)}" style="width:auto;padding:6px 8px;font-size:14px">
+          <option value="0">Not placed</option>${ordinal.slice(1, nPlaces + 1).map((o, i) => `<option value="${i + 1}" ${pl === i + 1 ? 'selected' : ''}>${o} place</option>`).join('')}</select></label>` : '';
       const players = [1, 2, 3, 4].filter(i => r['p' + i + 'Ign']).map(i => `<span>${t.mode === 'Solo' ? 'Player' : 'P' + i}: <b>${esc(r['p' + i + 'Ign'])}</b> <span class="mono">${esc(r['p' + i + 'Uid'])}</span></span>`)
         .concat(r.subIgn ? [`<span>Sub: <b>${esc(r.subIgn)}</b> <span class="mono">${esc(r.subUid)}</span></span>`] : []).join('');
       const btns = r.status === 'pending'
@@ -244,7 +290,7 @@
             ? `<button class="mini go" data-act="reg" data-st="registered" data-row="${r.row}">✓ Payment found – confirm</button>`
             : `<button class="mini" data-act="reg" data-st="registered" data-row="${r.row}">Restore</button>`;
       return `<div class="mg-card">
-        <div class="mg-row"><h4>#${r.slot} ${esc(r.teamName)}</h4><span class="st ${esc(r.status)}">${esc(r.status)}</span></div>
+        <div class="mg-row"><h4>#${r.slot} ${esc(r.teamName)}</h4><span>${pl ? `<span class="st registered">${ordinal[pl]} place</span> ` : ''}<span class="st ${esc(r.status)}">${esc(r.status)}</span></span></div>
         ${r.status === 'expired' ? '<div class="mg-meta" style="color:#B54800"><b>Not verified within the hold time – slot released.</b></div>' : ''}
         <div class="mg-meta">
           ${t.mode === 'Solo' ? '' : `<span>Captain <b>${esc(r.captainName)}</b></span>`}
@@ -253,13 +299,13 @@
           ${r.utr ? `<span>UTR <b class="mono">${esc(r.utr)}</b></span>` : ''}
         </div>
         <div class="pl">${players}</div>
-        <div class="mg-btns">${btns}</div>
+        <div class="mg-btns">${btns}${resSel}${finIn}</div>
       </div>`;
     }).join('');
     return `<div class="mg-bar">
         <select class="mg-sel" data-act="selT" aria-label="Tournament">${d.tournaments.map(x => `<option value="${esc(x.id)}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name)} – ${fmtDay(toDate(x.date, x.time))}</option>`).join('')}</select>
         <div class="mg-btns">
-          <button class="mini" data-act="copyWA">Copy WhatsApp numbers</button>
+          <button class="mini" data-act="copyAll">Copy all match data</button>
           <button class="mini" data-act="copySlots">Copy slot list</button>
         </div>
       </div>
@@ -269,6 +315,7 @@
         <div class="stat"><b>${t.slots - n('registered') - n('pending')}</b>Slots left</div>
         <div class="stat"><b>${gone}</b>Rejected / expired</div>
       </div>
+      ${winBox()}
       <div class="mg-list">${cards || '<div class="empty">No registrations yet.</div>'}</div>`;
   }
 
@@ -313,12 +360,12 @@
     } catch (e) { unbusy(); flash('Network error. Try again.', true); }
   }
 
-  function listRows(rows, total) {
+  function listRows(rows, total, fmt) {
     if (!rows.length) return '<div class="empty">Nothing yet.</div>';
     const max = Math.max(1, ...rows.map(r => r[1]));
     return `<div class="ins-list">${rows.map(r => `<div class="ins-row"><span class="nm">${esc(r[2] || r[0])}</span>
       <span class="tr"><i style="width:${Math.max(3, Math.round(r[1] * 100 / max))}%"></i></span>
-      <span class="n">${r[1]}<small>${total ? share(r[1], total) : ''}</small></span></div>`).join('')}</div>`;
+      <span class="n">${fmt ? fmt(r[1]) : r[1]}<small>${total ? share(r[1], total) : ''}</small></span></div>`).join('')}</div>`;
   }
 
   /* ---------- free slot codes ---------- */
@@ -342,41 +389,149 @@
       </div>`).join('') : '<div class="mg-card fs-sub">No codes yet.</div>'}`;
   }
 
+  /* ---------- money: earnings and investments ---------- */
+  const MONEY_CATS = { spend: ['Prizes', 'Ads', 'Tools', 'Other'], income: ['Sponsor', 'Other'] };
+  const rs = n => (n < 0 ? '-' : '') + '₹' + Math.abs(Math.round(n * 100) / 100).toLocaleString('en-IN');
+  function moneyCalc(d) {
+    const led = d.ledger || [];
+    const per = d.tournaments.map(t => {
+      const paid = d.registrations.filter(r => r.tournamentId === t.id && r.status === 'registered' && !String(r.utr || '').startsWith('FREE-'));
+      const pending = d.registrations.filter(r => r.tournamentId === t.id && r.status === 'pending').length;
+      const mine = led.filter(x => x.tournamentId === t.id);
+      const fees = (t.entryFee || 0) * paid.length;
+      const spent = mine.filter(x => x.type === 'spend').reduce((a, x) => a + x.amount, 0), prizes = mine.filter(x => x.type === 'spend' && x.category === 'Prizes').reduce((a, x) => a + x.amount, 0);
+      const extra = mine.filter(x => x.type === 'income').reduce((a, x) => a + x.amount, 0);
+      /* prizes marked in Registrations -> Result count by themselves, unless you already added a Prizes entry for this match */
+      const fromRes = (d.results || []).filter(y => y.tournamentId === t.id && y.place !== 'MVP').reduce((a, y) => a + ((t.prizes || [])[y.place - 1] || 0), 0), auto = prizes ? 0 : fromRes;
+      return { t, fees, paidN: paid.length, pending, spent: spent + auto, prizes: prizes + auto, auto, extra, net: fees + extra - spent - auto };
+    });
+    const feeTotal = per.reduce((a, p) => a + p.fees, 0);
+    const incomeOther = led.filter(x => x.type === 'income').reduce((a, x) => a + x.amount, 0);
+    const autoTotal = per.reduce((a, p) => a + p.auto, 0), spentTotal = led.filter(x => x.type === 'spend').reduce((a, x) => a + x.amount, 0) + autoTotal;
+    const byCat = MONEY_CATS.spend.map(c => [c, led.filter(x => x.type === 'spend' && x.category === c).reduce((a, x) => a + x.amount, 0) + (c === 'Prizes' ? autoTotal : 0), c]).filter(x => x[1] > 0);
+    return { led, per, feeTotal, incomeOther, earned: feeTotal + incomeOther, spentTotal, byCat, profit: feeTotal + incomeOther - spentTotal };
+  }
+
+  function viewMoney(d) {
+    const m = moneyCalc(d), today = new Date().toISOString().slice(0, 10), dr = S.moneyDraft || {}, type = dr.type || 'spend';
+    const kpi = (label, val, sub, cls) => `<div class="kpi ${cls || ''}"><span>${label}</span><b>${val}</b><small>${sub || '&nbsp;'}</small></div>`;
+    const loss = m.profit < 0;
+    const matches = m.per.filter(p => p.fees || p.spent || p.extra || p.auto || (p.t.prizePool && toDate(p.t.date, p.t.time) < new Date()));
+    const maxAbs = Math.max(1, ...matches.map(p => Math.abs(p.net)));
+    const rows = matches.map(p => {
+      const needPrize = p.t.prizePool && !p.prizes && toDate(p.t.date, p.t.time) < new Date();
+      return `<div class="mn-row">
+        <div class="mn-top"><span class="nm"><b>${esc(p.t.name)}</b><small>${fmtDay(toDate(p.t.date, p.t.time))} · ${p.t.entryFee ? rs(p.t.entryFee) + ' entry' : 'Free entry'}</small></span>
+          <span class="mn-net ${p.net < 0 ? 'neg' : 'pos'}">${rs(p.net)}</span></div>
+        <div class="mn-bar"><i class="${p.net < 0 ? 'neg' : 'pos'}" style="width:${Math.max(3, Math.round(Math.abs(p.net) * 100 / maxAbs))}%"></i></div>
+        <div class="mn-sub"><span>Fees ${rs(p.fees)} (${p.paidN} paid${p.pending ? ', ' + p.pending + ' pending' : ''})</span><span>Spent ${rs(p.spent)}${p.prizes ? ' (prizes ' + rs(p.prizes) + (p.auto ? ', from results' : '') + ')' : ''}</span>${p.extra ? `<span>Other income ${rs(p.extra)}</span>` : ''}
+          ${needPrize ? `<button class="mini" data-act="mPay" data-id="${esc(p.t.id)}" data-amt="${p.t.prizePool}">Add prizes ${rs(p.t.prizePool)}</button>` : ''}</div>
+      </div>`;
+    }).join('');
+    const tn = id => (d.tournaments.find(t => t.id === id) || {}).name || '';
+    const log = m.led.length ? m.led.map(x => `<div class="mn-log">
+        <div><b>${esc(x.category)}</b>${x.note ? ' · ' + esc(x.note) : ''}<small>${esc(x.date)}${x.tournamentId ? ' · ' + esc(tn(x.tournamentId)) : ''}</small></div>
+        <b class="mn-amt ${x.type === 'spend' ? 'neg' : 'pos'}">${x.type === 'spend' ? '-' : '+'}${rs(x.amount)}</b>
+        <button class="mini no" data-act="mDel" data-row="${x.row}" data-created="${esc(x.created)}" data-confirm aria-label="Delete entry">Delete</button></div>`).join('') : '<p class="fs-sub">Nothing added yet.</p>';
+    const card = (title, sub, inner) => `<section class="ins-card"><header><h4>${title}</h4>${sub ? `<small>${sub}</small>` : ''}</header>${inner}</section>`;
+    return `<div class="mg-bar"><h3>MONEY</h3></div>
+      <div class="kpis">
+        ${kpi('Earned', rs(m.earned), `Entry fees ${rs(m.feeTotal)}${m.incomeOther ? ' · other ' + rs(m.incomeOther) : ''}`)}
+        ${kpi('Invested', rs(m.spentTotal), 'everything you spent')}
+        ${kpi(loss ? 'Loss so far' : 'Profit', rs(Math.abs(m.profit)), loss ? 'earn ' + rs(-m.profit) + ' more to break even' : 'after all spending', loss ? 'neg' : 'pos')}
+        ${kpi('Recovered', m.spentTotal ? Math.min(999, Math.round(m.earned * 100 / m.spentTotal)) + '%' : '–', 'of what you invested')}
+      </div>
+      ${card('Add an entry', '', `<div class="mn-form">
+        <div class="ins-seg" role="group" aria-label="Type"><button type="button" class="${type === 'spend' ? 'on' : ''}" data-act="mType" data-type="spend">I spent money</button><button type="button" class="${type === 'income' ? 'on' : ''}" data-act="mType" data-type="income">I earned extra</button></div>
+        <div class="mn-fields">
+          <label>Category<select id="mCat">${MONEY_CATS[type].map(c => `<option ${dr.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+          <label>Amount (₹)<input id="mAmt" type="number" inputmode="decimal" min="1" step="1" value="${esc(dr.amount || '')}" placeholder="0"></label>
+          <label>Date<input id="mDate" type="date" value="${today}"></label>
+          <label>Match (optional)<select id="mT"><option value="">Not linked</option>${d.tournaments.map(t => `<option value="${esc(t.id)}" ${dr.tournamentId === t.id ? 'selected' : ''}>${esc(t.name)} – ${fmtDay(toDate(t.date, t.time))}</option>`).join('')}</select></label>
+          <label class="wide">Note (optional)<input id="mNote" maxlength="80" placeholder="e.g. Instagram boost, sponsor name"></label>
+        </div>
+        <button class="btn grad sm" data-act="mAdd">Add entry</button>
+        <p class="fs-sub">Entry fees are counted by themselves from confirmed paid teams (free slot teams add nothing). Add only what you spent or extra money you got.</p>
+      </div>`)}
+      ${m.byCat.length ? card('Where the money went', '', listRows(m.byCat.map(x => [x[0], Math.round(x[1]), x[2]]), 0, rs)) : ''}
+      ${rows ? card('Match by match', 'earned minus spent', `<div class="mn">${rows}</div>`) : ''}
+      ${card('All entries', m.led.length + ' total', `<div class="mn-logs">${log}</div>`)}`;
+  }
+
   function viewInsights() {
     const t = S.stats;
     const head = `<div class="mg-bar"><h3>INSIGHTS</h3><div class="mg-btns">
-        <select class="mg-sel" data-act="insDays" aria-label="Period" style="max-width:170px">
-          ${[[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days']].map(([v, l]) => `<option value="${v}" ${v === S.statsDays ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <div class="ins-seg" role="group" aria-label="Period">${[[1, 'Today'], [7, '7 days'], [30, '30 days']].map(([v, l]) => `<button type="button" class="${v === S.statsDays ? 'on' : ''}" data-act="insDays" data-days="${v}">${l}</button>`).join('')}</div>
         <button class="mini" data-act="insRefresh">Refresh</button></div></div>`;
     if (!t) return head + '<div class="empty">Loading…</div>';
     if (!t.hasData) return head + `<div class="empty">No visits recorded for this period yet.<br>Tracking starts once <b>track.js</b> is on the site and the new script version is deployed. Your own visits are not counted.</div>`;
-    const f = t.funnel, v = t.visits;
+    const f = t.funnel, v = t.visits, regs = f.reg_ok || 0;
     const bars = t.days === 1 ? t.hours.map((n, h) => [String(h), n, h + ':00']) : t.daily.map(d => [d[0].slice(5), d[1], d[0]]);
-    const max = Math.max(1, ...bars.map(b => b[1])), few = bars.length <= 10;
+    const max = Math.max(1, ...bars.map(x => x[1])), few = bars.length <= 10;
     const step = bars.length > 24 ? 5 : bars.length > 10 ? 3 : 1;
-    const chart = `<div class="ins-chart" role="img" aria-label="Visits chart">${bars.map((b, i) => `<div class="ins-col" title="${esc(b[2])}: ${b[1]} visits">
-        ${few || b[1] === max ? `<b>${b[1]}</b>` : ''}<i style="height:${Math.max(2, Math.round(b[1] * 100 / max * 0.78))}%"></i><span>${i % step === 0 ? esc(b[0]) : ''}</span></div>`).join('')}</div>`;
-    const funnel = FUNNEL.filter(([k]) => f[k] > 0 || ['reg_open', 'reg_ok'].includes(k)).map(([k, l]) => [k, f[k] || 0, l]);
+    const chart = `<div class="ins-chart" role="img" aria-label="Visits chart">${bars.map((x, i) => `<div class="ins-col" title="${esc(x[2])}: ${x[1]} visits">
+        ${few || x[1] === max ? `<b>${x[1]}</b>` : ''}<i style="height:${Math.max(2, Math.round(x[1] * 100 / max * 0.78))}%"></i><span>${i % step === 0 ? esc(x[0]) : ''}</span></div>`).join('')}</div>`;
     const devNames = { p: 'Phone', t: 'Tablet', d: 'Computer' };
+    const card = (title, sub, inner) => `<section class="ins-card"><header><h4>${title}</h4>${sub ? `<small>${sub}</small>` : ''}</header>${inner}</section>`;
+    const kpi = (label, val, sub) => `<div class="kpi"><span>${label}</span><b>${val}</b><small>${sub || '&nbsp;'}</small></div>`;
+    // the journey: tournaments page -> tapped Register -> filled the form -> registered
+    const steps = [['Visited', v], ['Looked at tournaments', f['view:tournaments'] || 0], ['Tapped Register', f.reg_open || 0], ['Started the form', f.reg_start || 0], ['Registered', regs]];
+    const journey = `<div class="jr">${steps.map(([l, n], i) => `<div class="jr-row"><span class="jr-l">${l}</span><span class="jr-t"><i style="width:${Math.max(3, Math.round(n * 100 / Math.max(1, v)))}%"></i></span><span class="jr-n">${n}<small>${i ? share(n, v) : ''}</small></span></div>`).join('')}</div>`;
+    const taps = FUNNEL.filter(([k]) => !['view:tournaments', 'reg_open', 'reg_start', 'reg_ok'].includes(k) && f[k] > 0).map(([k, l]) => [k, f[k], l]);
     return head + `
       ${t.demo ? '<p class="note">Demo numbers, for preview only.</p>' : ''}
-      <div class="stats" style="margin-bottom:6px">
-        <div class="stat"><b>${v}</b>Visits</div>
-        <div class="stat"><b>${t.visitors}</b>Visitors</div>
-        <div class="stat"><b>${t.newVisitors}</b>New visitors</div>
-        <div class="stat"><b>${mmss(t.avgSecs)}</b>Avg time on site</div>
-        <div class="stat"><b>${f.reg_ok || 0}</b>Registrations</div>
+      <div class="kpis">
+        ${kpi('Visits', v, `${t.visitors} people`)}
+        ${kpi('New visitors', t.newVisitors, share(t.newVisitors, t.visitors) + ' of visitors')}
+        ${kpi('Time on site', mmss(t.avgSecs), 'average per visit')}
+        ${kpi('Registrations', regs, share(regs, v) + ' of visits')}
       </div>
-      <div class="fs-sub">VISITS ${t.days === 1 ? 'BY HOUR' : 'PER DAY'}</div>${chart}
-      <div class="fs-sub">WHERE THEY COME FROM</div>${listRows(t.sources, v)}
-      <p class="note">Tip: use tagged links so each place shows by name, e.g. <span class="mono">?s=ig_bio</span> in your Instagram bio, <span class="mono">?s=wa_channel</span> in the channel, <span class="mono">?s=yt</span> on YouTube. Example: ${esc(location.origin + location.pathname)}?s=ig_bio</p>
-      <div class="fs-sub">WHAT VISITORS DO <small style="font:600 13px Inter;color:var(--sub)">(share of visits)</small></div>${listRows(funnel.map(x => [x[0], x[1], x[2]]), v)}
-      ${t.tours.length ? `<div class="fs-sub">BY TOURNAMENT</div><div class="ins-list">${t.tours.map(x => `<div class="ins-row" style="grid-template-columns:minmax(0,1.6fr) auto auto"><span class="nm">${esc(x[0])}</span><span class="n">${x[1]}<small>tapped Register</small></span><span class="n">${x[2]}<small>registered</small></span></div>`).join('')}</div>` : ''}
-      ${t.actions.length ? `<div class="fs-sub">OTHER TAPS</div>${listRows(t.actions, 0)}` : ''}
-      <div class="fs-sub">DEVICES</div>${listRows(['p', 't', 'd'].map(k => [k, t.devices[k] || 0, devNames[k]]).filter(x => x[1]), v)}`;
+      ${card('Visits', t.days === 1 ? 'by hour' : 'per day', chart)}
+      <div class="ins-grid">
+        ${card('Where they come from', '', listRows(t.sources, v))}
+        ${card('Devices', '', listRows(['p', 't', 'd'].map(k => [k, t.devices[k] || 0, devNames[k]]).filter(x => x[1]), v))}
+      </div>
+      ${card('From visit to registration', 'share of all visits', journey)}
+      ${t.tours.length ? card('By tournament', '', `<div class="tt">${t.tours.map(x => `<div class="tt-row"><span class="nm">${esc(((S.data && S.data.tournaments || []).find(q => q.id === x[0]) || {}).name || x[0])}</span><span class="n">${x[1]}<small>tapped Register</small></span><span class="n">${x[2]}<small>registered</small></span></div>`).join('')}</div>`) : ''}
+      ${taps.length || t.actions.length ? `<div class="ins-grid">
+        ${taps.length ? card('Other activity', 'share of visits', listRows(taps, v)) : ''}
+        ${t.actions.length ? card('Other taps', '', listRows(t.actions, 0)) : ''}</div>` : ''}
+      <details class="ins-tip"><summary>See which place each visit comes from</summary>
+        <p>Use tagged links so each place shows by name: <span class="mono">?s=ig_bio</span> in your Instagram bio, <span class="mono">?s=wa_channel</span> in the channel, <span class="mono">?s=yt</span> on YouTube. Example: ${esc(location.origin + location.pathname)}?s=ig_bio</p></details>`;
   }
 
+
   /* ---------- Find Team post editor (same fields and look as the public post form) ---------- */
+  /* one-click poster */
+  const posterDlg = document.getElementById('posterDlg'), posterBox = document.getElementById('posterBox');
+  let posterCv = null, posterT = null, posterKind = '';
+  async function openPoster(t, kind) {
+    if (!t) return;
+    try { await loadPoster(); } catch (e) { return flash('Could not load the poster tool. Try again.', true); }
+    posterT = t; posterKind = kind; posterCv = null; posterBox.innerHTML = '<p class="sr" style="margin:0">Drawing the poster…</p>'; posterDlg.showModal();
+    try {
+      const po = { logo: window.QX_POSTER_Q, helmet: window.QX_POSTER_HELMET };
+      const D = S.data || {}, rs0 = (D.results || []).filter(y => y.tournamentId === t.id), ign = r => [1, 2, 3, 4].map(i => r['p' + i + 'Ign']).filter(Boolean);
+      if (kind === 'winners') posterCv = await QXPoster.renderWinners(t, rs0.filter(y => y.place !== 'MVP').map(y => ({ ...y, players: ign((D.registrations || []).find(r => r.tournamentId === t.id && r.teamName === y.teamName) || {}) })), po);
+      else if (/^team:/.test(kind)) { const pn = Number(kind.split(':')[1]), y = rs0.find(z => z.place === pn) || {}; posterCv = await QXPoster.renderTeam(t, { ...y, players: ign((D.registrations || []).find(r => r.tournamentId === t.id && r.teamName === y.teamName) || {}) }, po); }
+      else if (kind === 'mvp') posterCv = await QXPoster.renderMvp(t, rs0.find(y => y.place === 'MVP') || {}, po);
+      else posterCv = await QXPoster.render(t, po);
+      posterCv.className = 'poster-cv'; posterBox.innerHTML = ''; posterBox.appendChild(posterCv);
+      document.getElementById('posterShare').hidden = !(navigator.canShare && navigator.share);
+    } catch (e) { posterBox.innerHTML = '<p class="sr" style="margin:0">Could not draw the poster.</p>'; }
+  }
+  const posterBlob = () => new Promise(res => posterCv.toBlob(res, 'image/png'));
+  document.getElementById('posterSave').addEventListener('click', async () => {
+    if (!posterCv) return;
+    try {
+      const blob = await posterBlob(), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = QXPoster.fileName(posterT, posterKind); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (e) { flash('Download did not start. Long-press the poster to save it.', true); }
+  });
+  document.getElementById('posterShare').addEventListener('click', async () => {
+    try { const f = new File([await posterBlob()], QXPoster.fileName(posterT, posterKind), { type: 'image/png' }); if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }); } catch (e) {}
+  });
+
   const pDlg = $('#pDlg'), pForm = $('#pForm');
   const ROLES = ['IGL', 'Assaulter', 'Fragger', 'Support', 'Sniper', 'Scout'];
   const LANGS = ['Hindi', 'English', 'Tamil', 'Telugu', 'Bengali', 'Marathi', 'Kannada', 'Malayalam', 'Punjabi', 'Gujarati'];
@@ -433,6 +588,14 @@
     const el = e.target;
     if (el.dataset.act === 'selT') { S.sel = el.value; render(); }
     if (el.dataset.act === 'insDays') { S.statsDays = Number(el.value) || 7; loadStats(); }
+    if (el.dataset.act === 'place') {
+      const t = S.data.tournaments.find(x => x.id === S.sel) || S.data.tournaments[0];
+      await act(el, 'resultSet', { tournamentId: t.id, teamName: el.dataset.team, place: Number(el.value) }, Number(el.value) ? 'Result saved.' : 'Result cleared.');
+    }
+    if (el.dataset.act === 'fin') {
+      const t = S.data.tournaments.find(x => x.id === S.sel) || S.data.tournaments[0];
+      await act(el, 'resultFinishes', { tournamentId: t.id, teamName: el.dataset.team, finishes: el.value }, 'Finishes saved.');
+    }
     if (el.dataset.act === 'statusT') {
       const t = S.data.tournaments.find(x => x.id === el.dataset.id);
       await act(el, 'saveTournament', { t: { ...t, prize1: t.prizes[0], prize2: t.prizes[1], prize3: t.prizes[2], prize4: t.prizes[3], prize5: t.prizes[4], status: el.value } }, 'Status changed to ' + el.value + '.');
@@ -449,6 +612,16 @@
     }
     const a = b.dataset.act, d = S.data;
     if (a === 'newT') return openEditor(null);
+    if (a === 'mType') { S.moneyDraft = { ...(S.moneyDraft || {}), type: b.dataset.type, category: '' }; return render(); }
+    if (a === 'mPay') { S.moneyDraft = { type: 'spend', category: 'Prizes', tournamentId: b.dataset.id, amount: b.dataset.amt }; render(); return $('#mAmt').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    if (a === 'mAdd') {
+      const dr = S.moneyDraft || {}, type = dr.type || 'spend';
+      const body = { type, category: $('#mCat').value, amount: $('#mAmt').value, date: $('#mDate').value, tournamentId: $('#mT').value, note: $('#mNote').value };
+      if (!(Number(body.amount) > 0)) return flash('Enter an amount above 0.', true);
+      return act(b, 'ledgerAdd', body, 'Entry added.').then(() => { S.moneyDraft = { type }; render(); });
+    }
+    if (a === 'mDel') return act(b, 'ledgerDel', { row: Number(b.dataset.row), created: b.dataset.created }, 'Entry deleted.');
+    if (a === 'insDays') { S.statsDays = Number(b.dataset.days) || 7; return loadStats(); }
     if (a === 'insRefresh') return loadStats();
     if (a === 'slotNew') {
       const note = ($('#fsNote').value || '').trim();
@@ -462,13 +635,36 @@
     }
     if (a === 'slotCancel') return act(b, 'slotCancel', { code: b.dataset.code }, 'Code cancelled.');
     if (a === 'editP') return openPostEditor(d.posts.find(x => x.row === Number(b.dataset.row)));
+    if (a === 'posterT') return openPoster(d.tournaments.find(t => t.id === b.dataset.id));
+    if (a === 'winPoster') return openPoster(d.tournaments.find(t => t.id === b.dataset.id), 'winners');
+    if (a === 'teamPoster') return openPoster(d.tournaments.find(t => t.id === b.dataset.id), 'team:' + b.dataset.place);
+    if (a === 'mvpPoster') return openPoster(d.tournaments.find(t => t.id === b.dataset.id), 'mvp');
+    if (a === 'mvpSave') {
+      const t = d.tournaments.find(x => x.id === S.sel) || d.tournaments[0], v = $('#mvpSel').value.split('\u0001');
+      return act(b, 'mvpSet', { tournamentId: t.id, teamName: v[0] || '', player: v[1] || '', finishes: $('#mvpFin').value }, v[1] ? 'MVP saved.' : 'MVP cleared.');
+    }
     if (a === 'editT') return openEditor(d.tournaments.find(t => t.id === b.dataset.id));
     if (a === 'openRegs') { S.sel = b.dataset.id; S.tab = 'regs'; return render(); }
     if (a === 'copy') return copy(b.dataset.text, b);
     const t = d.tournaments.find(x => x.id === S.sel) || d.tournaments[0];
-    if (a === 'copyWA') {
-      const nums = d.registrations.filter(r => r.tournamentId === t.id && r.status === 'registered').map(r => '+91' + r.captainWhatsApp);
-      return nums.length ? copy(nums.join('\n'), b) : flash('No confirmed teams yet.', true);
+    if (a === 'copyAll') {                          // the whole match as plain text: match details + every team with all its data
+      const regs = d.registrations.filter(r => r.tournamentId === t.id && r.status !== 'rejected' && r.status !== 'expired').sort((x, y) => x.slot - y.slot);
+      if (!regs.length) return flash('No teams yet.', true);
+      const solo = t.mode === 'Solo', ok = regs.filter(r => r.status === 'registered').length, pend = regs.length - ok;
+      const head = [`${t.name.toUpperCase()}`, `${t.map} · ${t.mode} ${t.perspective} · ${fmtDay(toDate(t.date, t.time))}, ${fmtTime(toDate(t.date, t.time))}`,
+        `Entry: ${t.entryFee ? '₹' + t.entryFee : 'Free'} · Prize pool: ₹${t.prizePool} · Slots: ${t.slots}`, `Confirmed: ${ok}${pend ? ' · Pending payment: ' + pend : ''}`];
+      const body = regs.map(r => {
+        const pl = [1, 2, 3, 4].filter(i => r['p' + i + 'Ign']).map(i => `${solo ? 'Player' : 'P' + i}: ${r['p' + i + 'Ign']} (${r['p' + i + 'Uid']})`);
+        if (r.subIgn) pl.push(`Sub: ${r.subIgn} (${r.subUid})`);
+        return [`#${r.slot} ${r.teamName}${r.status === 'pending' ? ' [PENDING]' : ''}`,
+          solo ? '' : `Captain: ${r.captainName}`, `WhatsApp: +91${r.captainWhatsApp}`, r.captainInstagram ? `Instagram: @${r.captainInstagram}` : '',
+          ...pl, r.utr ? `Payment: ${r.utr}` : ''].filter(Boolean).join('\n');
+      });
+      return copy(head.join('\n') + '\n\n' + body.join('\n\n'), b);
+    }
+    if (a === 'copyWin') {
+      const w = (d.results || []).filter(y => y.tournamentId === t.id && y.place !== 'MVP').sort((p, q) => p.place - q.place), o = ['', '1st', '2nd', '3rd', '4th', '5th'];
+      return copy(`${t.name.toUpperCase()} - WINNERS\n\n` + w.map(y => `${o[y.place]}: ${y.teamName}${(t.prizes || [])[y.place - 1] ? ' - ₹' + t.prizes[y.place - 1] : y.place === 5 && /^5th place/i.test(t.note || '') ? ' - free slot in next paid match' : ''}`).join('\n'), b);
     }
     if (a === 'copySlots') {
       const list = d.registrations.filter(r => r.tournamentId === t.id && r.status === 'registered').sort((x, y) => x.slot - y.slot)
