@@ -300,7 +300,7 @@
             ? `<button class="mini go" data-act="reg" data-st="registered" data-row="${r.row}">✓ Payment found – confirm</button>`
             : `<button class="mini" data-act="reg" data-st="registered" data-row="${r.row}">Restore</button>`;
       return `<div class="mg-card">
-        <div class="mg-row"><h4>#${r.slot} ${esc(r.teamName)}</h4><span>${pl ? `<span class="st registered">${ordinal[pl]} place</span> ` : ''}<span class="st ${esc(r.status)}">${esc(r.status)}</span></span></div>
+        <div class="mg-row"><h4>#${r.slot} ${esc(r.teamName)}</h4><span>${(() => { const size = t.mode === 'Solo' ? 1 : t.mode === 'Duo' ? 2 : 4, n = [1, 2, 3, 4].filter(i => r['p' + i + 'Ign']).length; return n < size ? `<span class="st pending" title="Fewer players than the mode needs">${n}/${size} players</span> ` : ''; })()}${pl ? `<span class="st registered">${ordinal[pl]} place</span> ` : ''}<span class="st ${esc(r.status)}">${esc(r.status)}</span></span></div>
         ${r.status === 'expired' ? '<div class="mg-meta" style="color:#B54800"><b>Not verified within the hold time – slot released.</b></div>' : ''}
         <div class="mg-meta">
           ${t.mode === 'Solo' ? '' : `<span>Captain <b>${esc(r.captainName)}</b></span>`}
