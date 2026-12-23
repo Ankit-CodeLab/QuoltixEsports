@@ -25,6 +25,7 @@
     <nav id="mainNav">
       <a href="#tournaments">Tournaments</a>
       <a href="#find">Find Team</a>
+      <a href="#results">Results</a>
       <a href="#rules">Rules</a>
     </nav>
   </div>
@@ -54,6 +55,15 @@
         <p class="chan-link"><button type="button" class="linkbtn" id="openChan">Already registered? Get the match channel link</button></p>
       </div>
       <div id="tList" class="t-list"><div class="sk sk-t"><i></i><i></i><i></i><i></i></div><div class="sk sk-t"><i></i><i></i><i></i><i></i></div></div>
+    </div>
+  </section>
+
+  <!-- LATEST RESULT: only the newest match, fetched after the page has loaded -->
+  <section id="latest" class="sec rsec" hidden>
+    <div class="wrap">
+      <div class="sec-head"><h2>LATEST <span class="gtext">RESULTS</span></h2></div>
+      <div id="latestBox" class="r-list"></div>
+      <p class="r-more"><a class="btn grad" href="#results">View more results</a></p>
     </div>
   </section>
 
@@ -115,6 +125,19 @@
   </section>
 </main>
 
+<!-- RESULTS PAGE: loaded (results.js + data) only when someone opens #results -->
+<section id="resultsView" class="sec rview rsec" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>MATCH <span class="gtext">RESULTS</span></h2>
+      <p>Winners of every Quoltix match.</p>
+    </div>
+    <div id="rFilters" class="r-filters"></div>
+    <p id="rCount" class="r-count"></p>
+    <div id="rList" class="r-list"><div class="empty">Loading results…</div></div>
+  </div>
+</section>
+
 <footer class="foot">
   <div class="wrap foot-in">
     <a class="logo" href="#home"><img src="assets/q.png" alt=""><span>QUOLTIX<b class="gtext">ESPORTS</b></span></a>
@@ -148,6 +171,7 @@
         <button class="mg-tab on" data-tab="tournaments">Tournaments</button>
         <button class="mg-tab" data-tab="regs">Registrations <i id="cntPending"></i></button>
         <button class="mg-tab" data-tab="posts">Find Team <i id="cntPosts"></i></button>
+        <button class="mg-tab" data-tab="money">Money</button>
         <button class="mg-tab" data-tab="free">Free slots</button>
         <button class="mg-tab" data-tab="insights">Insights</button>
       </div>
@@ -158,6 +182,31 @@
 </section>
 
 <!-- TOURNAMENT EDITOR -->
+<!-- POSTER (admin): drawn in the browser from the tournament's own details -->
+<!-- SHARE (public): poster of a result, made in the visitor's browser -->
+<dialog id="shareDlg">
+  <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
+    <div class="dlg-head">
+      <div><div class="k">QUOLTIX ESPORTS</div><h3>Share this result</h3></div>
+      <button type="button" class="x" data-close aria-label="Close">×</button>
+    </div>
+    <div id="shareBox" class="poster-box"></div>
+    <div class="mg-btns"><button class="btn grad sm" type="button" id="shareGo" hidden>Share</button><button class="btn grad sm" type="button" id="shareSave" disabled>Download image</button></div>
+  </div>
+</dialog>
+
+<dialog id="posterDlg">
+  <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
+    <div class="dlg-head">
+      <div><div class="k">ADMIN</div><h3>Tournament poster</h3></div>
+      <button type="button" class="x" data-close aria-label="Close">×</button>
+    </div>
+    <div id="posterBox" class="poster-box"><p class="sr" style="margin:0">Drawing the poster…</p></div>
+    <div class="mg-btns"><button class="btn grad sm" type="button" id="posterSave">Download PNG</button><button class="mini" type="button" id="posterShare" hidden>Share</button></div>
+    <p class="sr" style="margin:0;font-size:13px">Built from this tournament's details. Change the details with Edit and open Poster again.</p>
+  </div>
+</dialog>
+
 <dialog id="tDlg">
   <form id="tForm" novalidate>
     <div class="dlg-head">
