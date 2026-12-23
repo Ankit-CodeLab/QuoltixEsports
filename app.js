@@ -541,6 +541,32 @@ window.addEventListener('hashchange', routeResults);
 setTimeout(routeResults, 0);
 
 
+/* ---------- policy pages (#terms, #privacy, #refunds) ---------- */
+const LEGAL = { terms: 'Terms & Conditions', privacy: 'Privacy Policy', refunds: 'Refund Policy' };
+let lgWas = false, lgTitle = document.title;
+function routeLegal() {
+  const key = location.hash.slice(1), on = Object.prototype.hasOwnProperty.call(LEGAL, key), view = $('#legalView');
+  if (!view) return;
+  document.body.classList.toggle('legal-mode', on);
+  view.hidden = !on;
+  if (on) {
+    lgWas = true; window.scrollTo(0, 0);
+    Object.keys(LEGAL).forEach(k => { $('#lg-' + k).hidden = k !== key; });
+    view.querySelectorAll('[data-lg]').forEach(x => x.classList.toggle('on', x.dataset.lg === key));
+    const ig = String(CONFIG.INSTAGRAM || '').replace(/^@/, ''), mail = CONFIG.CONTACT_EMAIL || '';
+    view.querySelectorAll('.lg-ig').forEach(x => { if (ig) { x.href = 'https://instagram.com/' + ig; x.textContent = '@' + ig; } });
+    view.querySelectorAll('.lg-mail').forEach(x => { x.hidden = !mail; });
+    view.querySelectorAll('.lg-mail-a').forEach(x => { x.href = 'mailto:' + mail; x.textContent = mail; });
+    document.title = LEGAL[key] + ' – Quoltix eSports';
+  } else if (lgWas) {
+    lgWas = false; document.title = lgTitle;
+    requestAnimationFrame(() => { try { const el = location.hash.length > 1 && document.querySelector(location.hash); if (el) el.scrollIntoView(); else if (location.hash !== '#results') window.scrollTo(0, 0); } catch (e) {} });
+  }
+}
+window.addEventListener('hashchange', routeLegal);
+setTimeout(routeLegal, 0);
+
+
 /* ---------- result card (home "latest result" + Results page): same look as the result posters ---------- */
 const RC = {};
 function resultCardHtml(t) {
