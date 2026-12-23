@@ -305,10 +305,12 @@ function validateReg(f) {
   const ig = f.captainInstagram.trim().replace(/^@/, '');
   if (!/^[A-Za-z0-9._]{1,30}$/.test(ig)) return { msg: ig ? 'Instagram ID looks wrong.' : 'Enter the captain\'s Instagram ID.', field: 'captainInstagram' };
   const uids = [];
-  for (let i = 1; i <= (curDuo ? 2 : 4); i++) {
-    if (!f[`p${i}Ign`].trim()) return { msg: `Enter Player ${i}'s IGN.`, field: `p${i}Ign` };
-    if (!/^\d{6,15}$/.test(f[`p${i}Uid`].trim())) return { msg: `Enter Player ${i}'s UID (numbers only).`, field: `p${i}Uid` };
-    uids.push(f[`p${i}Uid`].trim());
+  for (let i = 1; i <= (curDuo ? 2 : 4); i++) {            // Player 1 is required; the others may be left empty (a short team), but never half-filled
+    const ign = f[`p${i}Ign`].trim(), uid = f[`p${i}Uid`].trim();
+    if (i > 1 && !ign && !uid) continue;
+    if (!ign) return { msg: `Enter Player ${i}'s IGN, or clear the UID.`, field: `p${i}Ign` };
+    if (!/^\d{6,15}$/.test(uid)) return { msg: `Enter Player ${i}'s UID (numbers only), or clear the IGN.`, field: `p${i}Uid` };
+    uids.push(uid);
   }
   if (f.subIgn.trim() || f.subUid.trim()) {
     if (!f.subIgn.trim()) return { msg: "Enter the substitute's IGN or clear the UID.", field: 'subIgn' };
